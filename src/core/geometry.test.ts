@@ -31,7 +31,7 @@ import {
   createWoodshed,
   type CabinVariant,
 } from '../gen/buildings';
-import { buildRiverRibbonGeometry } from '../render/water';
+import { buildOceanGeometry, buildRiverRibbonGeometry } from '../render/water';
 import type { GeneratedTextures } from '../gen/textures';
 
 function makeDummyGeneratedTextures(): GeneratedTextures {
@@ -288,6 +288,25 @@ test('river ribbon geometry has upward +Y outward normals and zero inverted tria
   for (let i = 0; i < norm.count; i++) {
     assert.ok(norm.getY(i) > 0.99, `Expected +Y normal on river vertex ${i}, got ${norm.getY(i)}`);
   }
+});
+
+test('ocean surface geometry faces upward and spans the southern horizon', () => {
+  const oceanGeo = buildOceanGeometry();
+  const positions = oceanGeo.attributes.position;
+  const normals = oceanGeo.attributes.normal;
+  assert.ok(oceanGeo.index);
+  assert.equal(oceanGeo.index.count, 48 * 32 * 6);
+
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < positions.count; i++) {
+    minZ = Math.min(minZ, positions.getZ(i));
+    maxZ = Math.max(maxZ, positions.getZ(i));
+    assert.ok(normals.getY(i) > 0.99, `Expected upward ocean normal at vertex ${i}`);
+  }
+  assert.equal(minZ, 37);
+  assert.equal(maxZ, 72);
+  oceanGeo.dispose();
 });
 
 test('zero THREE.DoubleSide material hacks remain anywhere in src/', () => {

@@ -69,6 +69,13 @@ export const VILLAGE_LAYOUT = {
   riverBaseX: 10.4,
   bridgeZ: 4.6,
   playerSpawn: { x: -1.4, z: 1.2 } as Vec2XZ,
+  coastalLighthouse: {
+    x: -21.5,
+    z: 35.2,
+    halfW: 1.65,
+    halfD: 1.65,
+    rotationY: -0.12,
+  } as RectFootprint,
 
   // North-West Homestead
   cabin: { x: -4.2, z: -4.8, halfW: 2.35, halfD: 2.05, rotationY: 0 } as RectFootprint,
@@ -97,13 +104,6 @@ export const VILLAGE_LAYOUT = {
       targetMaxDimension: 4.8,
       footprint: { x: 0.8, z: -8.5, halfW: 2.15, halfD: 1.85, rotationY: 0.12 },
       approach: { x: 0.8, z: -6.55 },
-    },
-    {
-      id: 'east_observatory',
-      modelPath: '/assets/building2/faro.glb',
-      targetMaxDimension: 5.1,
-      footprint: { x: 6.1, z: -8.5, halfW: 2.0, halfD: 1.85, rotationY: -0.18 },
-      approach: { x: 6.1, z: -6.35 },
     },
     {
       id: 'east_forge',
@@ -190,8 +190,11 @@ export function isOnVillagePath(x: number, z: number, bridgeX = 10.4): boolean {
   if (distToSegment(x, z, 4.4, 6.0, -1.6, 7.6) < 0.8) return true;
   // South-East main road past Shop to the Log Bridge
   if (distToSegment(x, z, -0.4, 1.2, bridgeX, VILLAGE_LAYOUT.bridgeZ, 0.95) < 0.92) return true;
-  // Southern trail toward Pradera del Río
+  // Southern trail toward the river mouth and coastal lighthouse.
   if (distToSegment(x, z, -1.2, 1.5, -1.6, 7.6) < 0.78) return true;
+  if (distToSegment(x, z, -1.6, 7.6, -8.5, 15.0) < 0.92) return true;
+  if (distToSegment(x, z, -8.5, 15.0, -15.5, 23.0) < 0.92) return true;
+  if (distToSegment(x, z, -15.5, 23.0, -18.9, 33.4) < 0.92) return true;
   return false;
 }
 
@@ -199,7 +202,7 @@ export function isOnVillagePath(x: number, z: number, bridgeX = 10.4): boolean {
  * Solid footprint collision check for all Pueblo Central structures.
  */
 export function isBlockedByVillageStructure(x: number, z: number): boolean {
-  const { cabin, corral, incubator, well, campfire, shop, arena } = VILLAGE_LAYOUT;
+  const { cabin, corral, incubator, well, campfire, shop, arena, coastalLighthouse } = VILLAGE_LAYOUT;
   if (Math.abs(x - cabin.x) <= cabin.halfW && Math.abs(z - cabin.z) <= cabin.halfD) return true;
   if (Math.abs(x - corral.x) <= corral.halfW && Math.abs(z - corral.z) <= corral.halfD) return true;
   for (const { footprint } of VILLAGE_LAYOUT.districtBuildings) {
@@ -209,6 +212,12 @@ export function isBlockedByVillageStructure(x: number, z: number): boolean {
     ) {
       return true;
     }
+  }
+  if (
+    Math.abs(x - coastalLighthouse.x) <= coastalLighthouse.halfW &&
+    Math.abs(z - coastalLighthouse.z) <= coastalLighthouse.halfD
+  ) {
+    return true;
   }
   if (Math.hypot(x - incubator.x, z - incubator.z) < incubator.radius) return true;
   if (Math.hypot(x - well.x, z - well.z) < well.radius) return true;
@@ -223,10 +232,14 @@ export function isBlockedByVillageStructure(x: number, z: number): boolean {
  * so decor never clips into buildings, NPCs, or walkways.
  */
 export function isNearAnyVillageStructure(x: number, z: number, padding = 1.1): boolean {
-  const { cabin, corral, incubator, well, campfire, bench, training, shop, arena } = VILLAGE_LAYOUT;
+  const { cabin, corral, incubator, well, campfire, bench, training, shop, arena, coastalLighthouse } = VILLAGE_LAYOUT;
   if (Math.abs(x - cabin.x) <= cabin.halfW + padding && Math.abs(z - cabin.z) <= cabin.halfD + padding) return true;
   if (Math.abs(x - corral.x) <= corral.halfW + padding && Math.abs(z - corral.z) <= corral.halfD + padding) return true;
   if (Math.abs(x - training.x) <= training.halfW + padding && Math.abs(z - training.z) <= training.halfD + padding) return true;
+  if (
+    Math.abs(x - coastalLighthouse.x) <= coastalLighthouse.halfW + padding &&
+    Math.abs(z - coastalLighthouse.z) <= coastalLighthouse.halfD + padding
+  ) return true;
   for (const { footprint } of VILLAGE_LAYOUT.districtBuildings) {
     if (
       Math.abs(x - footprint.x) <= footprint.halfW + padding &&

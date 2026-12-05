@@ -334,6 +334,24 @@ function makeRiverBedTile(seed: number): PixelCanvas {
   return pc;
 }
 
+function makeBeachTile(seed: number): PixelCanvas {
+  const pc = new PixelCanvas(32, 32, RAMPS.playa);
+  const rng = mulberry32(seed);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const n = fbm2Periodic(x / 32, y / 32, 5, seed, 3);
+      const idx = n > 0.72 ? 3 : n > 0.48 ? 2 : n > 0.24 ? 1 : 0;
+      pc.setPx(x, y, idx, RAMPS.playa);
+    }
+  }
+  for (let i = 0; i < 20; i++) {
+    const x = Math.floor(rng() * 32);
+    const y = Math.floor(rng() * 32);
+    pc.setIndex(x, y, rng() > 0.5 ? RAMPS.roca_lado[1] : RAMPS.roca_top[1], true);
+  }
+  return pc;
+}
+
 function makeWaterWavesTile(seed: number): PixelCanvas {
   const pc = new PixelCanvas(32, 32, RAMPS.agua);
   for (let y = 0; y < 32; y++) {
@@ -564,6 +582,7 @@ export function generateAllTextureTiles(seed: number): GeneratedTextureTiles {
     rockTop: makeRockTile(seed + 112, RAMPS.roca_top),
     rockSide: makeRockTile(seed + 123, RAMPS.roca_lado),
     riverBed: makeRiverBedTile(seed + 134),
+    beach: makeBeachTile(seed + 139),
     waterWaves: makeWaterWavesTile(seed + 145),
     waterFlow: makeWaterFlowTile(seed + 156),
     foamMask: makeFoamMaskTile(seed + 167),

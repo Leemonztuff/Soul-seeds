@@ -30,6 +30,8 @@ import {
 import { mulberry32 } from '../core/rng';
 import { fbm2Periodic } from '../core/noise';
 import { resolveSpriteFacing } from './rules';
+import { getCoastlineZ, HALF_WORLD_Z, isOceanAt, WORLD_DEPTH } from '../gen/terrain';
+import { isBlockedByVillageStructure, isOnVillagePath, VILLAGE_LAYOUT } from './villageLayout';
 
 test('deterministic RNG, periodic noise, and sprite facing resolve cleanly', () => {
   const r1 = mulberry32(42);
@@ -42,6 +44,19 @@ test('deterministic RNG, periodic noise, and sprite facing resolve cleanly', () 
   assert.deepEqual(resolveSpriteFacing(0, -1, 0), { dir: 'N', flipX: false });
   assert.deepEqual(resolveSpriteFacing(1, 0, 0), { dir: 'E', flipX: false });
   assert.deepEqual(resolveSpriteFacing(-1, 0, 0), { dir: 'E', flipX: true });
+});
+
+test('southern coastline extends the map and keeps the lighthouse approach playable', () => {
+  const lighthouse = VILLAGE_LAYOUT.coastalLighthouse;
+  const coastZ = getCoastlineZ(lighthouse.x, 101);
+  assert.equal(WORLD_DEPTH, 108);
+  assert.equal(HALF_WORLD_Z, 54);
+  assert.notEqual(coastZ, getCoastlineZ(lighthouse.x + 8, 101));
+  assert.ok(isOceanAt(lighthouse.x, coastZ + 1, 101));
+  assert.ok(!isOceanAt(lighthouse.x, lighthouse.z, 101));
+  assert.ok(isBlockedByVillageStructure(lighthouse.x, lighthouse.z));
+  assert.ok(!isBlockedByVillageStructure(-18.9, 33.4));
+  assert.ok(isOnVillagePath(-18.9, 33.4));
 });
 
 test('catalogs have required 3 seed families, 8 solutions, and 6+ separated physical/magic skills', () => {

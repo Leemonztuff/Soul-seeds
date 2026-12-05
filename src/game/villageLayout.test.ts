@@ -44,15 +44,24 @@ test('village spawn, NPCs, and POI approaches are walkable and not blocked', () 
     assert.equal(isOnVillagePath(approach.x, approach.z), true, `${id} has no street access`);
     assert.equal(isBlockedByVillageStructure(approach.x, approach.z), false, `${id} entrance is blocked`);
   }
+  assert.equal(isOnVillagePath(-18.9, 33.4), true, 'coastal lighthouse has no trail access');
+  assert.equal(isBlockedByVillageStructure(-18.9, 33.4), false, 'coastal lighthouse approach is blocked');
+  assert.equal(
+    isBlockedByVillageStructure(VILLAGE_LAYOUT.coastalLighthouse.x, VILLAGE_LAYOUT.coastalLighthouse.z),
+    true,
+    'coastal lighthouse is missing collision',
+  );
 });
 
 test('major village structures have non-overlapping footprints', () => {
-  const { cabin, corral, incubator, well, campfire, training, arena, shop, districtBuildings } = VILLAGE_LAYOUT;
+  const { cabin, corral, incubator, well, campfire, training, arena, shop, districtBuildings, coastalLighthouse } =
+    VILLAGE_LAYOUT;
 
   const rects = [
     { name: 'cabin', ...cabin },
     { name: 'corral', ...corral },
     { name: 'training', ...training },
+    { name: 'coastal_lighthouse', ...coastalLighthouse },
     ...districtBuildings.map(({ id, footprint }) => ({ name: id, ...footprint })),
   ];
   const circles = [

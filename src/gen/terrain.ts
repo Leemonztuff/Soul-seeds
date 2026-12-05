@@ -7,10 +7,28 @@ import { isNearAnyVillageStructure, isOnVillagePath, VILLAGE_LAYOUT } from '../g
 import { createRockFamilyGeometry, type RockFamily } from './rocks';
 import type { GeneratedTextures } from './textures';
 
-export const WORLD_SIZE = 72;
-export const HALF_WORLD = WORLD_SIZE / 2;
-export const TERRAIN_GRID_N = 144; // 0.5u per cell
-export const TERRAIN_CHUNKS_PER_SIDE = 4; // 36x36 cells (18u x 18u) per chunk
+export const WORLD_WIDTH = 72;
+export const WORLD_DEPTH = 108;
+export const HALF_WORLD = WORLD_WIDTH / 2;
+export const HALF_WORLD_Z = WORLD_DEPTH / 2;
+export const TERRAIN_GRID_X = 144;
+export const TERRAIN_GRID_Z = 216;
+export const TERRAIN_CHUNKS_X = 4;
+export const TERRAIN_CHUNKS_Z = 6;
+export const OCEAN_START_Z = 37;
+const TERRAIN_CELL_SIZE = 0.5;
+const OCEAN_FLOOR_Y = -2.6;
+export const SEA_LEVEL_Y = -0.78;
+
+export function getCoastlineZ(x: number, seed: number): number {
+  const broadCove = Math.sin(x * 0.13 + 0.7) * 1.65;
+  const smallCove = (fbm2(x * 0.12, 3.4, seed + 733, 2) - 0.5) * 2.2;
+  return 40.2 + broadCove + smallCove;
+}
+
+export function isOceanAt(x: number, z: number, seed: number): boolean {
+  return z >= getCoastlineZ(x, seed) - 0.4;
+}
 
 export interface WaterfallSpot {
   x: number;
@@ -39,6 +57,8 @@ export interface TerrainData {
   riverSamples: { x: number; z: number; halfWidth: number; waterY: number }[];
   getHeight: (x: number, z: number) => number;
   isRiver: (x: number, z: number) => boolean;
+  isOcean: (x: number, z: number) => boolean;
+  getCoastlineZ: (x: number) => number;
   isClearing: (x: number, z: number) => boolean;
   isPath: (x: number, z: number) => boolean;
   getWaterY: (z: number) => number;
@@ -112,8 +132,18 @@ export function generateTerrain(
 
   const nearestRiver = (x: number, z: number) => {
     let minD = Infinity;
-    let nearest = riverSamples[0];
-    for (let i = 0; i < riverSamples.length; i++) {
+    let low = 0;
+    let high = riverSamples.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (riverSamples[mid].z < z) low = mid + 1;
+      else high = mid;
+    }
+
+    let nearest = riverSamples[Math.min(riverSamples.length - 1, low)];
+    const start = Math.max(0, low - 20);
+    const end = Math.min(riverSamples.length - 1, low + 20);
+    for (let i = start; i <= end; i++) {
       const s = riverSamples[i];
       const d = Math.hypot(x - s.x, z - s.z);
       if (d < minD) {
@@ -150,8 +180,10 @@ export function generateTerrain(
     const r = nearestRiver(x, z);
     return r.dist < r.sample.halfWidth;
   };
+  const coastlineAt = (x: number): number => getCoastlineZ(x, seed);
+  const isOcean = (x: number, z: number): boolean => z >= coastlineAt(x) - 0.4;
 
-  // Analytic base height used once to populate the canonical (TERRAIN_GRID_N+1)^2 heightmap
+  // Analytic base height used to populate the canonical heightmap.
   const evalBaseHeight = (x: number, z: number): number => {
     const r = nearestRiver(x, z);
     // Smooth water level transition across waterfall drop so riverbed never spikes vertically
@@ -165,42 +197,52 @@ export function generateTerrain(
     const clearBlend = smoothstep(VILLAGE_LAYOUT.clearingFlatRadius, VILLAGE_LAYOUT.clearingBlendOuter, dClear);
     const landH = 0.65 * (1 - clearBlend) + terraceHill * clearBlend;
 
+    let baseHeight = landH;
     if (r.dist < r.sample.halfWidth + 2.4) {
       const riverInner = 1 - smoothstep(r.sample.halfWidth - 0.4, r.sample.halfWidth + 2.2, r.dist);
       const bedDepth = wY - 0.42 - (1 - Math.min(1, r.dist / Math.max(0.5, r.sample.halfWidth))) * 0.58;
       const bankH = Math.max(wY + 0.48, landH);
-      return bankH * (1 - riverInner) + bedDepth * riverInner;
+      baseHeight = bankH * (1 - riverInner) + bedDepth * riverInner;
     }
 
-    return landH;
+    const lighthouse = VILLAGE_LAYOUT.coastalLighthouse;
+    const lighthouseDist = Math.hypot(x - lighthouse.x, z - lighthouse.z);
+    baseHeight += (1 - smoothstep(3.2, 8.0, lighthouseDist)) * 4.2;
+
+    const coastZ = coastlineAt(x);
+    if (z >= coastZ) {
+      return OCEAN_FLOOR_Y + (fbm2(x * 0.16, z * 0.16, seed + 741, 2) - 0.5) * 0.2;
+    }
+
+    const beachBlend = 1 - smoothstep(0, 5.8, coastZ - z);
+    return baseHeight * (1 - beachBlend) + 0.12 * beachBlend;
   };
 
-  // 1. Canonical heightmap grid + continuous global normals
-  const stride = TERRAIN_GRID_N + 1;
-  const cellSize = WORLD_SIZE / TERRAIN_GRID_N;
-  const heightGrid = new Float32Array(stride * stride);
-  const normalGrid = new Float32Array(stride * stride * 3);
+  // 1. Canonical rectangular heightmap + continuous global normals
+  const stride = TERRAIN_GRID_X + 1;
+  const heightGrid = new Float32Array(stride * (TERRAIN_GRID_Z + 1));
+  const normalGrid = new Float32Array(heightGrid.length * 3);
 
-  for (let gz = 0; gz < stride; gz++) {
-    const wz = -HALF_WORLD + gz * cellSize;
-    for (let gx = 0; gx < stride; gx++) {
-      const wx = -HALF_WORLD + gx * cellSize;
+  for (let gz = 0; gz <= TERRAIN_GRID_Z; gz++) {
+    const wz = -HALF_WORLD_Z + gz * TERRAIN_CELL_SIZE;
+    for (let gx = 0; gx <= TERRAIN_GRID_X; gx++) {
+      const wx = -HALF_WORLD + gx * TERRAIN_CELL_SIZE;
       heightGrid[gz * stride + gx] = evalBaseHeight(wx, wz);
     }
   }
 
-  for (let gz = 0; gz < stride; gz++) {
+  for (let gz = 0; gz <= TERRAIN_GRID_Z; gz++) {
     const gz0 = Math.max(0, gz - 1);
-    const gz1 = Math.min(TERRAIN_GRID_N, gz + 1);
-    for (let gx = 0; gx < stride; gx++) {
+    const gz1 = Math.min(TERRAIN_GRID_Z, gz + 1);
+    for (let gx = 0; gx <= TERRAIN_GRID_X; gx++) {
       const gx0 = Math.max(0, gx - 1);
-      const gx1 = Math.min(TERRAIN_GRID_N, gx + 1);
+      const gx1 = Math.min(TERRAIN_GRID_X, gx + 1);
       const hL = heightGrid[gz * stride + gx0];
       const hR = heightGrid[gz * stride + gx1];
       const hD = heightGrid[gz0 * stride + gx];
       const hU = heightGrid[gz1 * stride + gx];
-      const dx = (gx1 - gx0) * cellSize;
-      const dz = (gz1 - gz0) * cellSize;
+      const dx = (gx1 - gx0) * TERRAIN_CELL_SIZE;
+      const dz = (gz1 - gz0) * TERRAIN_CELL_SIZE;
       let nx = -(hR - hL) / dx;
       let ny = 1;
       let nz = -(hU - hD) / dz;
@@ -217,8 +259,8 @@ export function generateTerrain(
 
   // Exact triangle-plane height lookup matching alternating diagonals `(gx + gz) % 2`
   const getHeight = (x: number, z: number): number => {
-    const fx = Math.max(0, Math.min(TERRAIN_GRID_N - 1e-6, (x + HALF_WORLD) / cellSize));
-    const fz = Math.max(0, Math.min(TERRAIN_GRID_N - 1e-6, (z + HALF_WORLD) / cellSize));
+    const fx = Math.max(0, Math.min(TERRAIN_GRID_X - 1e-6, (x + HALF_WORLD) / TERRAIN_CELL_SIZE));
+    const fz = Math.max(0, Math.min(TERRAIN_GRID_Z - 1e-6, (z + HALF_WORLD_Z) / TERRAIN_CELL_SIZE));
     const gx = Math.floor(fx);
     const gz = Math.floor(fz);
     const tx = fx - gx;
@@ -251,6 +293,7 @@ export function generateTerrain(
     dirt: genTex.tiles.dirt.toRgbaBytes(),
     flagstone: genTex.tiles.flagstone.toRgbaBytes(),
     riverBed: genTex.tiles.riverBed.toRgbaBytes(),
+    beach: genTex.tiles.beach.toRgbaBytes(),
     rockSide: genTex.tiles.rockSide.toRgbaBytes(),
     rockTop: genTex.tiles.rockTop.toRgbaBytes(),
     waterWaves: genTex.tiles.waterWaves.toRgbaBytes(),
@@ -267,6 +310,11 @@ export function generateTerrain(
     const dCabin = Math.hypot(wx - CABIN_CENTER.x, wz - (CABIN_CENTER.z + 0.8));
     const dTraining = Math.hypot(wx - VILLAGE_LAYOUT.training.x, wz - VILLAGE_LAYOUT.training.z);
     const edgeJitter = (fbm2(wx * 0.7, wz * 0.7, seed + 409, 2) - 0.5) * 0.85;
+    const coastDistance = coastlineAt(wx) - wz;
+    const lighthouseDistance = Math.hypot(
+      wx - VILLAGE_LAYOUT.coastalLighthouse.x,
+      wz - VILLAGE_LAYOUT.coastalLighthouse.z,
+    );
 
     let tileBuf: Uint8ClampedArray = tileCanvases.grass0;
     let tileSize = 32;
@@ -279,13 +327,17 @@ export function generateTerrain(
       // Lower river pebble beach shoal
       tileBuf = tileCanvases.rockTop;
       tileSize = 16;
+    } else if (isPath(wx, wz)) {
+      tileBuf = tileCanvases.flagstone;
+    } else if (coastDistance > -0.5 && coastDistance < 5.8) {
+      const rockyShore = lighthouseDistance < 9 || fbm2(wx * 0.22, wz * 0.22, seed + 746, 2) > 0.64;
+      tileBuf = rockyShore ? tileCanvases.rockTop : tileCanvases.beach;
+      tileSize = rockyShore ? 16 : 32;
     } else if (r.dist < r.sample.halfWidth + 1.05 + edgeJitter * 0.4) {
       tileBuf = tileCanvases.rockSide;
       tileSize = 16;
     } else if (inPuddle) {
       tileBuf = tileCanvases.waterWaves;
-    } else if (isPath(wx, wz)) {
-      tileBuf = tileCanvases.flagstone;
     } else if (dCamp < 2.2 + edgeJitter * 0.5 || dCabin < 3.0 + edgeJitter * 0.5 || dTraining < 2.2 + edgeJitter * 0.4) {
       tileBuf = tileCanvases.dirt;
     } else {
@@ -304,31 +356,34 @@ export function generateTerrain(
   const terrainGroup = new THREE.Group();
   terrainGroup.name = 'terrain_chunks';
 
-  const cellsPerChunk = TERRAIN_GRID_N / TERRAIN_CHUNKS_PER_SIDE; // 36 cells = 18u
-  const chunkWorldSpan = cellsPerChunk * cellSize; // 18u
+  const cellsPerChunkX = TERRAIN_GRID_X / TERRAIN_CHUNKS_X;
+  const cellsPerChunkZ = TERRAIN_GRID_Z / TERRAIN_CHUNKS_Z;
+  const chunkWorldSpanX = cellsPerChunkX * TERRAIN_CELL_SIZE;
+  const chunkWorldSpanZ = cellsPerChunkZ * TERRAIN_CELL_SIZE;
 
-  for (let cz = 0; cz < TERRAIN_CHUNKS_PER_SIDE; cz++) {
-    for (let cx = 0; cx < TERRAIN_CHUNKS_PER_SIDE; cx++) {
-      const isInner = cx >= 1 && cx <= 2 && cz >= 1 && cz <= 2;
+  for (let cz = 0; cz < TERRAIN_CHUNKS_Z; cz++) {
+    for (let cx = 0; cx < TERRAIN_CHUNKS_X; cx++) {
+      const isInner = cx >= 1 && cx <= 2 && cz >= 2 && cz <= 5;
       const texRes = isInner ? 288 : 144; // inner: exact 16 texels/u; outer: 8 texels/u
-      const texelsPerWorldUnit = texRes / chunkWorldSpan;
+      const texelsPerWorldUnit = texRes / chunkWorldSpanX;
 
-      const cStride = cellsPerChunk + 1;
-      const positions = new Float32Array(cStride * cStride * 3);
-      const normals = new Float32Array(cStride * cStride * 3);
-      const uvs = new Float32Array(cStride * cStride * 2);
+      const cStrideX = cellsPerChunkX + 1;
+      const cStrideZ = cellsPerChunkZ + 1;
+      const positions = new Float32Array(cStrideX * cStrideZ * 3);
+      const normals = new Float32Array(cStrideX * cStrideZ * 3);
+      const uvs = new Float32Array(cStrideX * cStrideZ * 2);
       const indices: number[] = [];
 
-      const gxStart = cx * cellsPerChunk;
-      const gzStart = cz * cellsPerChunk;
+      const gxStart = cx * cellsPerChunkX;
+      const gzStart = cz * cellsPerChunkZ;
 
-      for (let lz = 0; lz < cStride; lz++) {
+      for (let lz = 0; lz < cStrideZ; lz++) {
         const gz = gzStart + lz;
-        const wz = -HALF_WORLD + gz * cellSize;
-        for (let lx = 0; lx < cStride; lx++) {
+        const wz = -HALF_WORLD_Z + gz * TERRAIN_CELL_SIZE;
+        for (let lx = 0; lx < cStrideX; lx++) {
           const gx = gxStart + lx;
-          const wx = -HALF_WORLD + gx * cellSize;
-          const lv = lz * cStride + lx;
+          const wx = -HALF_WORLD + gx * TERRAIN_CELL_SIZE;
+          const lv = lz * cStrideX + lx;
           const gv = gz * stride + gx;
 
           positions[lv * 3] = wx;
@@ -339,18 +394,18 @@ export function generateTerrain(
           normals[lv * 3 + 1] = normalGrid[gv * 3 + 1];
           normals[lv * 3 + 2] = normalGrid[gv * 3 + 2];
 
-          uvs[lv * 2] = lx / cellsPerChunk;
-          uvs[lv * 2 + 1] = 1 - lz / cellsPerChunk;
+          uvs[lv * 2] = lx / cellsPerChunkX;
+          uvs[lv * 2 + 1] = 1 - lz / cellsPerChunkZ;
         }
       }
 
-      for (let lz = 0; lz < cellsPerChunk; lz++) {
-        for (let lx = 0; lx < cellsPerChunk; lx++) {
+      for (let lz = 0; lz < cellsPerChunkZ; lz++) {
+        for (let lx = 0; lx < cellsPerChunkX; lx++) {
           const gx = gxStart + lx;
           const gz = gzStart + lz;
-          const v00 = lz * cStride + lx;
+          const v00 = lz * cStrideX + lx;
           const v10 = v00 + 1;
-          const v01 = v00 + cStride;
+          const v01 = v00 + cStrideX;
           const v11 = v01 + 1;
 
           // CCW viewed from +Y: (x,z) -> cross((0, +dz), (+dx, 0)) = +Y
@@ -378,14 +433,14 @@ export function generateTerrain(
       const img = ctx.createImageData(texRes, texRes);
       const data = img.data;
 
-      const chunkX0 = -HALF_WORLD + cx * chunkWorldSpan;
-      const chunkZ0 = -HALF_WORLD + cz * chunkWorldSpan;
+      const chunkX0 = -HALF_WORLD + cx * chunkWorldSpanX;
+      const chunkZ0 = -HALF_WORLD_Z + cz * chunkWorldSpanZ;
 
       for (let py = 0; py < texRes; py++) {
-        const wz = chunkZ0 + ((py + 0.5) / texRes) * chunkWorldSpan;
+        const wz = chunkZ0 + ((py + 0.5) / texRes) * chunkWorldSpanZ;
         const tz = Math.floor(wz * texelsPerWorldUnit);
         for (let px = 0; px < texRes; px++) {
-          const wx = chunkX0 + ((px + 0.5) / texRes) * chunkWorldSpan;
+          const wx = chunkX0 + ((px + 0.5) / texRes) * chunkWorldSpanX;
           const tx = Math.floor(wx * texelsPerWorldUnit);
           const [r, g, b] = sampleTerrainPixel(wx, wz, tx, tz);
           const dst = (py * texRes + px) * 4;
@@ -416,7 +471,7 @@ export function generateTerrain(
     }
   }
 
-  // 3. Perimeter Skirt around outer WORLD_SIZE boundary (closes horizon gap)
+  // 3. Perimeter skirt closes the rectangular terrain boundary.
   const skirtPos: number[] = [];
   const skirtNorm: number[] = [];
   const skirtUv: number[] = [];
@@ -445,18 +500,38 @@ export function generateTerrain(
     skirtUv.push(0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1);
   };
 
-  for (let i = 0; i < TERRAIN_GRID_N; i++) {
-    const c0 = -HALF_WORLD + i * cellSize;
-    const c1 = c0 + cellSize;
-    // North edge (-Z, normal 0, 0, -1): x goes from c1 -> c0
-    pushSkirtQuad(c1, heightGrid[i + 1], -HALF_WORLD, c0, heightGrid[i], -HALF_WORLD, 0, -1);
-    // South edge (+Z, normal 0, 0, +1): x goes from c0 -> c1
-    const sRow = TERRAIN_GRID_N * stride;
-    pushSkirtQuad(c0, heightGrid[sRow + i], HALF_WORLD, c1, heightGrid[sRow + i + 1], HALF_WORLD, 0, 1);
-    // West edge (-X, normal -1, 0, 0): z goes from c0 -> c1
-    pushSkirtQuad(-HALF_WORLD, heightGrid[i * stride], c0, -HALF_WORLD, heightGrid[(i + 1) * stride], c1, -1, 0);
-    // East edge (+X, normal +1, 0, 0): z goes from c1 -> c0
-    pushSkirtQuad(HALF_WORLD, heightGrid[(i + 1) * stride + TERRAIN_GRID_N], c1, HALF_WORLD, heightGrid[i * stride + TERRAIN_GRID_N], c0, 1, 0);
+  for (let i = 0; i < TERRAIN_GRID_X; i++) {
+    const x0 = -HALF_WORLD + i * TERRAIN_CELL_SIZE;
+    const x1 = x0 + TERRAIN_CELL_SIZE;
+    const southRow = TERRAIN_GRID_Z * stride;
+    pushSkirtQuad(x1, heightGrid[i + 1], -HALF_WORLD_Z, x0, heightGrid[i], -HALF_WORLD_Z, 0, -1);
+    pushSkirtQuad(
+      x0,
+      heightGrid[southRow + i],
+      HALF_WORLD_Z,
+      x1,
+      heightGrid[southRow + i + 1],
+      HALF_WORLD_Z,
+      0,
+      1,
+    );
+  }
+  for (let i = 0; i < TERRAIN_GRID_Z; i++) {
+    const z0 = -HALF_WORLD_Z + i * TERRAIN_CELL_SIZE;
+    const z1 = z0 + TERRAIN_CELL_SIZE;
+    const row0 = i * stride;
+    const row1 = (i + 1) * stride;
+    pushSkirtQuad(-HALF_WORLD, heightGrid[row0], z0, -HALF_WORLD, heightGrid[row1], z1, -1, 0);
+    pushSkirtQuad(
+      HALF_WORLD,
+      heightGrid[row1 + TERRAIN_GRID_X],
+      z1,
+      HALF_WORLD,
+      heightGrid[row0 + TERRAIN_GRID_X],
+      z0,
+      1,
+      0,
+    );
   }
 
   const skirtGeo = new THREE.BufferGeometry();
@@ -540,6 +615,28 @@ export function generateTerrain(
       dummy.scale.set(1.1, 0.85, 0.9);
       dummy.updateMatrix();
       wallTransforms.push(dummy.matrix.clone());
+    }
+  }
+
+  const coastRng = mulberry32(seed + 913);
+  for (let i = 0; i < 48; i++) {
+    const x = -33.5 + i * 1.42;
+    if (fbm2(x * 0.1, 4.7, seed + 917, 2) < 0.38) continue;
+    const count = 1 + Math.floor(coastRng() * 2);
+    for (let rock = 0; rock < count; rock++) {
+      const rx = x + (coastRng() - 0.5) * 1.5;
+      const rz = getCoastlineZ(rx, seed) - 0.6 - coastRng() * 2.8;
+      const lighthouseDist = Math.hypot(
+        rx - VILLAGE_LAYOUT.coastalLighthouse.x,
+        rz - VILLAGE_LAYOUT.coastalLighthouse.z,
+      );
+      if (isPath(rx, rz) || isNearAnyVillageStructure(rx, rz, 0.3) || lighthouseDist < 2.6) continue;
+      dummy.position.set(rx, getHeight(rx, rz) - 0.08, rz);
+      dummy.rotation.set(0, coastRng() * Math.PI * 2, 0);
+      const scale = 0.6 + coastRng() * 0.75;
+      dummy.scale.set(scale, scale * (0.72 + coastRng() * 0.5), scale);
+      dummy.updateMatrix();
+      boulderTransforms.push(dummy.matrix.clone());
     }
   }
 
@@ -665,6 +762,8 @@ export function generateTerrain(
     riverSamples,
     getHeight,
     isRiver,
+    isOcean,
+    getCoastlineZ: coastlineAt,
     isClearing,
     isPath,
     getWaterY,

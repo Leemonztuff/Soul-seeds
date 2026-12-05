@@ -29,6 +29,8 @@ Consulta la implementación existente antes de cambiar reglas. Mantén la lógic
 | Mundo, reglas y escenas | `src/game/`, `src/gen/`, `src/render/` |
 | Interfaz | `src/ui/` |
 
+La costa sur y la desembocadura se generan en `src/gen/terrain.ts`, su mar animado en `src/render/water.ts` y el faro costero reutiliza `/assets/building2/faro.glb`. Mantén sincronizados los límites transitables, la costa, los tiles, la ruta y las colisiones al ampliar el mapa.
+
 Las herramientas temporales del motor se abren con **F3** o desde Pausa y Ajustes. Su interfaz vive en `src/ui/DevToolsUI.ts` y sus controles de render/cámara en `src/core/MonsterSeedApp.ts`; estos overrides no deben incorporarse al guardado de la partida.
 
 ## Procedimiento para cada tarea

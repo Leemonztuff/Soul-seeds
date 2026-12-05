@@ -648,6 +648,17 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
     worldScene.add(building);
   }
 
+  const lighthouseSite = VILLAGE_LAYOUT.coastalLighthouse;
+  const lighthouse = createVillageModel('/assets/building2/faro.glb', 8.2);
+  lighthouse.name = 'coastal_lighthouse';
+  lighthouse.position.set(
+    lighthouseSite.x,
+    terrain.getHeight(lighthouseSite.x, lighthouseSite.z),
+    lighthouseSite.z,
+  );
+  lighthouse.rotation.y = lighthouseSite.rotationY ?? 0;
+  worldScene.add(lighthouse);
+
   ui.setLoadingProgress(60, 'Sembrando vegetación y agua...');
   const vegetation = generateVegetation(state.seed + 31, terrain, genTex, toonMatFactory);
   worldScene.add(vegetation.group);
@@ -975,9 +986,10 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
   };
 
   const isWorldWalkableForCreature = (nx: number, nz: number) => {
+    if (terrain.isOcean(nx, nz)) return false;
     if (terrain.isRiver(nx, nz) && bridgeDeckHeightAt(nx, nz) === null) return false;
     if (isBlockedByVillageStructure(nx, nz)) return false;
-    return Math.abs(nx) <= 18.5 && Math.abs(nz) <= 18.5;
+    return Math.abs(nx) <= 32.5 && nz >= -18.5 && nz <= 52.5;
   };
 
   let lastPlayerMoveDirX = 0;
@@ -1381,11 +1393,14 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
             playerTarget.set(ud.targetX, terrain.getHeight(ud.targetX, ud.targetZ), ud.targetZ);
           }
         } else if (_raycaster.ray.intersectPlane(_groundPlane, _hitPt)) {
-          if (!terrain.isRiver(_hitPt.x, _hitPt.z) || bridgeDeckHeightAt(_hitPt.x, _hitPt.z) !== null) {
+          if (
+            !terrain.isOcean(_hitPt.x, _hitPt.z) &&
+            (!terrain.isRiver(_hitPt.x, _hitPt.z) || bridgeDeckHeightAt(_hitPt.x, _hitPt.z) !== null)
+          ) {
             playerTarget.set(
-              THREE.MathUtils.clamp(_hitPt.x, -18, 18),
+              THREE.MathUtils.clamp(_hitPt.x, -32, 32),
               terrain.getHeight(_hitPt.x, _hitPt.z),
-              THREE.MathUtils.clamp(_hitPt.z, -18, 18),
+              THREE.MathUtils.clamp(_hitPt.z, -18, 52),
             );
           }
         }
@@ -1393,6 +1408,9 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
 
       const sendaGateX = ba.x + ba.span * 0.42;
       const canWalkAt = (nx: number, nz: number) => {
+        if (terrain.isOcean(nx, nz)) {
+          return false;
+        }
         if (nx > sendaGateX && !state.unlockedZones.includes('senda_bosque')) {
           return false;
         }
@@ -1415,8 +1433,8 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
         const nx = playerPos.x + moveVx * 4.5 * dt;
         const nz = playerPos.z + moveVz * 4.5 * dt;
         if (canWalkAt(nx, nz)) {
-          playerPos.x = THREE.MathUtils.clamp(nx, -18, 18);
-          playerPos.z = THREE.MathUtils.clamp(nz, -18, 18);
+          playerPos.x = THREE.MathUtils.clamp(nx, -32, 32);
+          playerPos.z = THREE.MathUtils.clamp(nz, -18, 52);
         } else if (nx > sendaGateX && !state.unlockedZones.includes('senda_bosque')) {
           state = { ...state, dialogue: 'Senda del Bosque cerrada: gana un combate en la Arena para desbloquearla.' };
           dialogueClearTimer = 3.0;

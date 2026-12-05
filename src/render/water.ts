@@ -1,7 +1,13 @@
 import * as THREE from 'three';
 import { makePaletteThreeColor, RAMPS, ROLES } from '../core/palette';
 import type { GeneratedTextures } from '../gen/textures';
-import type { TerrainData } from '../gen/terrain';
+import {
+  HALF_WORLD,
+  HALF_WORLD_Z,
+  OCEAN_START_Z,
+  SEA_LEVEL_Y,
+  type TerrainData,
+} from '../gen/terrain';
 
 export interface WaterRig {
   group: THREE.Group;
@@ -80,6 +86,49 @@ export function buildRiverRibbonGeometry(
   geo.setIndex(subIdx);
   geo.computeVertexNormals();
   return geo;
+}
+
+export function buildOceanGeometry(coastlineAt: (x: number) => number = () => OCEAN_START_Z): THREE.BufferGeometry {
+  const cols = 48;
+  const rows = 32;
+  const farZ = HALF_WORLD_Z + 18;
+  const stride = cols + 1;
+  const positions = new Float32Array((cols + 1) * (rows + 1) * 3);
+  const uvs = new Float32Array((cols + 1) * (rows + 1) * 2);
+  const edges = new Float32Array((cols + 1) * (rows + 1));
+  const indices: number[] = [];
+
+  for (let row = 0; row <= rows; row++) {
+    const z = OCEAN_START_Z + ((farZ - OCEAN_START_Z) * row) / rows;
+    for (let col = 0; col <= cols; col++) {
+      const x = -HALF_WORLD + (2 * HALF_WORLD * col) / cols;
+      const vertex = row * stride + col;
+      positions[vertex * 3] = x;
+      positions[vertex * 3 + 1] = SEA_LEVEL_Y - 0.03;
+      positions[vertex * 3 + 2] = z;
+      uvs[vertex * 2] = x * 0.08;
+      uvs[vertex * 2 + 1] = z * 0.08;
+      edges[vertex] = Math.max(0, Math.min(1, (z - coastlineAt(x)) / 2.2));
+    }
+  }
+
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const v00 = row * stride + col;
+      const v10 = v00 + 1;
+      const v01 = v00 + stride;
+      const v11 = v01 + 1;
+      indices.push(v00, v01, v11, v00, v11, v10);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geometry.setAttribute('aEdge', new THREE.BufferAttribute(edges, 1));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 export function createWaterRig(terrain: TerrainData, genTex: GeneratedTextures): WaterRig {
@@ -196,6 +245,10 @@ export function createWaterRig(terrain: TerrainData, genTex: GeneratedTextures):
   const upperMesh = new THREE.Mesh(upperGeo, waterMat);
   const lowerMesh = new THREE.Mesh(lowerGeo, waterMat);
   group.add(upperMesh, lowerMesh);
+
+  const oceanMesh = new THREE.Mesh(buildOceanGeometry(terrain.getCoastlineZ), waterMat);
+  oceanMesh.name = 'ocean_surface';
+  group.add(oceanMesh);
 
   const wf = terrain.waterfallSpots[0];
   if (wf) {

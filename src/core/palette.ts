@@ -141,6 +141,7 @@ export const RAMPS = {
   moneda: [2, 3, 18, 19] as const,
   abedul: [12, 13, 4, 14] as const,
   campfireStone: [30, 31, 12, 54, 55] as const,
+  playa: [52, 53, 54, 55] as const,
 } as const;
 
 export const ROLES = {
