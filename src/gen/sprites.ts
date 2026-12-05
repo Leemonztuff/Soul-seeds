@@ -125,6 +125,8 @@ export interface SpriteFrameMeta {
   bbox: SpriteBBox;
 }
 
+export type SpriteFrameUV = Pick<SpriteFrameMeta, 'u0' | 'v0' | 'u1' | 'v1'>;
+
 export interface CharacterParams {
   skinRamp: RampIndices;
   hairRamp: RampIndices;
@@ -700,7 +702,7 @@ export function generateCritterSpritesheet(kind: CritterKind, seed = 777): Gener
 
 export function applySpriteFrameUVs(
   geo: THREE.BufferGeometry,
-  frame: Pick<SpriteFrameMeta, 'u0' | 'v0' | 'u1' | 'v1'>,
+  frame: SpriteFrameUV,
   flipX = false,
 ): void {
   const uvAttr = geo.attributes.uv as THREE.BufferAttribute | undefined;

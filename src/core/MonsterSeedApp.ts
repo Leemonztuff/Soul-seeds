@@ -61,7 +61,8 @@ import {
 import { createParticleRig } from '../gen/particles';
 import { generateProceduralIcons } from '../gen/props';
 import { createSkyRig, evaluateTimeOfDay, type TimeOfDayLighting } from '../gen/sky';
-import { applySpriteFrameUVs, generateCharacterSpritesheet, generateNpcSpritesheet, type CharAnimName, type SpriteFrameMeta } from '../gen/sprites';
+import { loadLpcCharacterSheets, type LpcCharacterId } from '../gen/lpcSprites';
+import { applySpriteFrameUVs, generateCharacterSpritesheet, generateNpcSpritesheet, type CharAnimName, type SpriteFrameUV } from '../gen/sprites';
 import { CABIN_CENTER, CAMPFIRE_POS, generateTerrain } from '../gen/terrain';
 import { createCabin, createVillageModel } from '../gen/buildings';
 import { generateAllTextures } from '../gen/textures';
@@ -694,13 +695,14 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
 
   // Player Summoner Sprite Billboard
   const spriteTex = charSheet.texture;
-  const charFrameMap = new Map<string, SpriteFrameMeta>();
+  const charFrameMap = new Map<string, SpriteFrameUV>();
   for (const f of charSheet.frames) {
     charFrameMap.set(`${f.anim}:${f.dir}:${f.frame}`, f);
   }
   const charGeo = makeTwoSidedCardGeometry(1.0, 1.0, { upwardBias: 0.35, offsetY: 0.5 });
   applySpriteFrameUVs(charGeo, charFrameMap.get('idle:S:0')!);
-  const charMesh = new THREE.Mesh(charGeo, new THREE.MeshBasicMaterial({ map: spriteTex, alphaTest: 0.5 }));
+  const charMaterial = new THREE.MeshBasicMaterial({ map: spriteTex, alphaTest: 0.5 });
+  const charMesh = new THREE.Mesh(charGeo, charMaterial);
   charMesh.rotation.order = 'YXZ';
   charMesh.castShadow = true;
   worldScene.add(charMesh);
@@ -802,7 +804,7 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
 
   // NPCs in Town Center (Mentor Aldrin, Merchant Lyra, Captain Bramble)
   const npcDefs: {
-    id: string;
+    id: 'npc_mentor' | 'npc_merchant' | 'npc_arena';
     archetype: 'herbalist' | 'ranger' | 'carpenter';
     seedOffset: number;
     x: number;
@@ -818,11 +820,12 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
 
   const npcVisuals = npcDefs.map((n) => {
     const sheet = generateNpcSpritesheet(n.archetype, state.seed + n.seedOffset);
-    const fMap = new Map<string, SpriteFrameMeta>();
+    const fMap = new Map<string, SpriteFrameUV>();
     for (const f of sheet.frames) fMap.set(`${f.anim}:${f.dir}:${f.frame}`, f);
     const geo = makeTwoSidedCardGeometry(1.0, 1.0, { upwardBias: 0.35, offsetY: 0.5 });
     applySpriteFrameUVs(geo, fMap.get('idle:S:0')!);
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: sheet.texture, alphaTest: 0.5 }));
+    const material = new THREE.MeshBasicMaterial({ map: sheet.texture, alphaTest: 0.5 });
+    const mesh = new THREE.Mesh(geo, material);
     mesh.rotation.order = 'YXZ';
     worldScene.add(mesh);
 
@@ -832,7 +835,7 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
     worldScene.add(npcProxy);
     interactProxies.push(npcProxy);
 
-    return { ...n, geo, mesh, fMap, texture: sheet.texture };
+    return { ...n, geo, mesh, fMap, material, texture: sheet.texture };
   });
 
   // World Pickups & Wild Enemies with clickable proxies
@@ -955,10 +958,50 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
   let currentAnim: CharAnimName = 'idle';
   let lastFacing = { dir: 'S' as 'S' | 'N' | 'E', flipX: false };
   let lastCharFrameKey = '';
+  let lpcSpritesActive = false;
+  const temporaryLpcTextures: THREE.Texture[] = [];
   let fpsAccumFrames = 0;
   let fpsAccumMs = 0;
   let aiStepTimer = 0;
   let disposed = false;
+
+  const npcSpriteIds: Record<'npc_mentor' | 'npc_merchant' | 'npc_arena', LpcCharacterId> = {
+    npc_mentor: 'mentor',
+    npc_merchant: 'merchant',
+    npc_arena: 'arena',
+  };
+  void loadLpcCharacterSheets()
+    .then((sheets) => {
+      const loadedTextures = Object.values(sheets).map(({ texture }) => texture);
+      if (disposed) {
+        loadedTextures.forEach((texture) => texture.dispose());
+        return;
+      }
+
+      temporaryLpcTextures.push(...loadedTextures);
+      const replaceFrames = (target: Map<string, SpriteFrameUV>, source: Map<string, SpriteFrameUV>) => {
+        target.clear();
+        for (const [key, frame] of source) target.set(key, frame);
+      };
+
+      charMaterial.map = sheets.player.texture;
+      charMaterial.needsUpdate = true;
+      replaceFrames(charFrameMap, sheets.player.frames);
+      charMesh.scale.set(1.6, 1.8, 1);
+
+      for (const npc of npcVisuals) {
+        const sheet = sheets[npcSpriteIds[npc.id]];
+        npc.material.map = sheet.texture;
+        npc.material.needsUpdate = true;
+        replaceFrames(npc.fMap, sheet.frames);
+        npc.mesh.scale.set(1.6, 1.8, 1);
+      }
+      lpcSpritesActive = true;
+      lastCharFrameKey = '';
+    })
+    .catch((error: unknown) => {
+      console.error('Unable to load temporary LPC sprites; using the procedural character sprites.', error);
+    });
 
   const snapBillboardPos = (wx: number, wy: number, wz: number, yaw: number, out: THREE.Vector3) => {
     const cosY = Math.cos(yaw);
@@ -1025,7 +1068,15 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
     charMesh.rotation.set(-0.46, cameraRig.yaw, 0);
     shadowDisc.position.set(charMesh.position.x, playerPos.y + 0.02, charMesh.position.z);
 
-    const frameCount = currentAnim === 'idle' ? 2 : 6;
+    const frameCount = lpcSpritesActive
+      ? currentAnim === 'idle'
+        ? 3
+        : currentAnim === 'walk' || currentAnim === 'run'
+          ? 8
+          : 3
+      : currentAnim === 'idle'
+        ? 2
+        : 6;
     const animFps = currentAnim === 'idle' ? 2.5 : 9;
     const frameIdx = Math.floor(elapsedSec * animFps) % frameCount;
     const charKey = `${currentAnim}:${lastFacing.dir}:${frameIdx}:${lastFacing.flipX ? 1 : 0}`;
@@ -1134,7 +1185,7 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
       const gy = terrain.getHeight(n.x, n.z);
       snapBillboardPos(n.x, gy, n.z, cameraRig.yaw, n.mesh.position);
       n.mesh.rotation.set(-0.46, cameraRig.yaw, 0);
-      const rf = Math.floor(elapsedSec * 2) % 2;
+      const rf = Math.floor(elapsedSec * 2) % (lpcSpritesActive ? 3 : 2);
       const rm = n.fMap.get(`idle:S:${rf}`);
       if (rm) applySpriteFrameUVs(n.geo, rm, false);
     }
@@ -1638,6 +1689,7 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
     worldScene.clear();
     charSheet.texture.dispose();
     for (const nv of npcVisuals) nv.texture.dispose();
+    for (const texture of temporaryLpcTextures) texture.dispose();
     genTex.toonGradient.dispose();
     for (const tex of Object.values(genTex.textures)) {
       tex?.dispose();

@@ -33,6 +33,8 @@ La costa sur y la desembocadura se generan en `src/gen/terrain.ts`, su mar anima
 
 Las herramientas temporales del motor se abren con **F3** o desde Pausa y Ajustes. Su interfaz vive en `src/ui/DevToolsUI.ts` y sus controles de render/cámara en `src/core/MonsterSeedApp.ts`; estos overrides no deben incorporarse al guardado de la partida.
 
+Los sprites provisionales del jugador y los NPC se componen desde las capas LPC Revised de `public/assets/characters/lpc/`; su procedencia y licencia OGA-BY 3.0 están documentadas en `public/assets/characters/lpc/ATTRIBUTION.txt`. Al recibir sprites originales, sustituye esta integración temporal y conserva la atribución mientras se use cualquier capa LPC.
+
 ## Procedimiento para cada tarea
 
 1. Identifica el comportamiento pedido y sigue su flujo desde la acción/UI hasta el sistema que modifica el estado.

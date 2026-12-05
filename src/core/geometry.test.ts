@@ -22,6 +22,7 @@ import {
   type PropKind,
 } from '../gen/props';
 import { generateRockCatalog, ROCK_FAMILIES } from '../gen/rocks';
+import { buildLpcSpriteFrameMap } from '../gen/lpcSprites';
 import {
   createCabin,
   createLogBridge,
@@ -134,6 +135,25 @@ test('two-sided and crossed cards have zero inverted normals, zero degenerate tr
   });
   assert.deepEqual(resCrossed.errors, []);
   assert.equal(resCrossed.stats.uvOutOfRange, 0);
+});
+
+test('temporary LPC sprite frames fit their combined idle and walk atlas', () => {
+  const frames = buildLpcSpriteFrameMap();
+  for (const dir of ['S', 'N', 'E']) {
+    assert.ok(frames.has(`idle:${dir}:2`));
+    assert.ok(frames.has(`walk:${dir}:7`));
+    assert.equal(frames.has(`walk:${dir}:8`), false);
+  }
+
+  const idleEnd = frames.get('idle:S:2')!;
+  const walkStart = frames.get('walk:S:0')!;
+  assert.ok(walkStart.u0 > idleEnd.u1);
+
+  for (const frame of frames.values()) {
+    assert.ok(frame.u0 >= 0 && frame.u1 <= 1);
+    assert.ok(frame.v0 >= 0 && frame.v1 <= 1);
+    assert.ok(frame.u0 < frame.u1 && frame.v0 < frame.v1);
+  }
 });
 
 test('50-seed rock geometry & 5 rock families x 6 variants pass closed manifold and base pivot checks', () => {
