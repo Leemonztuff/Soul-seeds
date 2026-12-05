@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { disposeObject3D } from '../core/geometry';
 import { makePaletteThreeColor, paletteHex, ROLES } from '../core/palette';
+import { getNormalizedCreatureScale } from '../core/scales';
 import {
   createCreatureInstance3D,
   profileFromMonsterInstance,
+  resolveCreatureRigId,
   type CreatureInstance3D,
 } from '../creatures';
 import { createIncubatorMachine3D } from '../gen/monsterMeshes';
@@ -44,11 +46,11 @@ export function createIncubatorStage3D(
   const hemi = new THREE.HemisphereLight(paletteHex(ROLES.hemiDaySky), paletteHex(ROLES.grassShadow), 1.15);
   scene.add(hemi);
 
-  const keyLight = new THREE.DirectionalLight(paletteHex(ROLES.morningSun), 1.8);
+  const keyLight = new THREE.DirectionalLight(paletteHex(ROLES.morningSun), 1.9);
   keyLight.position.set(4.5, 7.5, 6);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(paletteHex(ROLES.uiBlue), 0.85);
+  const rimLight = new THREE.DirectionalLight(paletteHex(ROLES.uiBlue), 0.98);
   rimLight.position.set(-4.5, 4.5, -4);
   scene.add(rimLight);
 
@@ -170,8 +172,10 @@ export function createIncubatorStage3D(
           renderedMonsterId = hatchedMonster.id;
           const species = getMonsterSpecies(hatchedMonster.speciesId);
           if (species) {
+            const rigId = resolveCreatureRigId(species.id, species.archetype);
+            const showcaseScale = getNormalizedCreatureScale(rigId, 'incubatorShowcase');
             activeCreature = createCreatureInstance3D(
-              profileFromMonsterInstance(hatchedMonster, species, 1.32),
+              profileFromMonsterInstance(hatchedMonster, species, showcaseScale),
               genTex.toonGradient,
             );
             activeCreature.triggerAction('summon', true);

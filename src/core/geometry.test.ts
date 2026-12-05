@@ -22,7 +22,7 @@ import {
   type PropKind,
 } from '../gen/props';
 import { generateRockCatalog, ROCK_FAMILIES } from '../gen/rocks';
-import { buildLpcSpriteFrameMap } from '../gen/lpcSprites';
+import { buildLpcSpriteFrameMap, LPC_DIRECTION_ROWS } from '../gen/lpcSprites';
 import {
   createCabin,
   createLogBridge,
@@ -137,13 +137,22 @@ test('two-sided and crossed cards have zero inverted normals, zero degenerate tr
   assert.equal(resCrossed.stats.uvOutOfRange, 0);
 });
 
-test('temporary LPC sprite frames fit their combined idle and walk atlas', () => {
+test('temporary LPC sprite frames map all 4 canonical directions (N=0,W=1,S=2,E=3) in combined idle and walk atlas', () => {
+  assert.deepEqual(LPC_DIRECTION_ROWS, { N: 0, W: 1, S: 2, E: 3 });
+
   const frames = buildLpcSpriteFrameMap();
-  for (const dir of ['S', 'N', 'E']) {
-    assert.ok(frames.has(`idle:${dir}:2`));
-    assert.ok(frames.has(`walk:${dir}:7`));
+  for (const dir of ['S', 'N', 'E', 'W'] as const) {
+    assert.ok(frames.has(`idle:${dir}:2`), `Missing idle:${dir}:2`);
+    assert.ok(frames.has(`walk:${dir}:7`), `Missing walk:${dir}:7`);
     assert.equal(frames.has(`walk:${dir}:8`), false);
   }
+
+  const idleN = frames.get('idle:N:0')!;
+  const idleW = frames.get('idle:W:0')!;
+  const idleS = frames.get('idle:S:0')!;
+  const idleE = frames.get('idle:E:0')!;
+  // Row 0 (N) sits at top of texture (highest V), descending toward Row 3 (E) at bottom
+  assert.ok(idleN.v0 > idleW.v0 && idleW.v0 > idleS.v0 && idleS.v0 > idleE.v0);
 
   const idleEnd = frames.get('idle:S:2')!;
   const walkStart = frames.get('walk:S:0')!;

@@ -45,36 +45,49 @@ function makeGrassTile(seed: number, variant: number): PixelCanvas {
   for (let y = 0; y < 32; y++) {
     for (let x = 0; x < 32; x++) {
       const n = fbm2Periodic(x / 32, y / 32, 4, seed + variant * 31, 3);
-      if (variant === 2 && n > 0.68) {
-        pc.ditherPair(x, y, BAYER_GAP_MIXES.luzPasto, (n - 0.68) / 0.32);
+      if (variant === 2 && n > 0.62) {
+        pc.ditherPair(x, y, BAYER_GAP_MIXES.luzPasto, (n - 0.62) / 0.38);
+      } else if (variant === 0 && n < 0.28) {
+        pc.ditherPair(x, y, [RAMPS.pasto[0], RAMPS.pasto[1]], n / 0.28);
       } else {
         let idx = 1;
         if (n < 0.34) idx = 0;
         else if (n > 0.56) idx = 2;
-        if (variant === 2 && n > 0.84) idx = 3;
+        if (variant === 2 && n > 0.82) idx = 3;
         pc.setPx(x, y, idx, RAMPS.pasto);
       }
     }
   }
 
-  // 2-3px grass tufts with brighter tips
-  const tuftCount = 14 + variant * 4;
+  // 2-3px grass tufts with shadowed root and crisp sun-kissed tips
+  const tuftCount = 16 + variant * 4;
   for (let i = 0; i < tuftCount; i++) {
     const tx = Math.floor(rng() * 32);
     const ty = Math.floor(rng() * 32);
     pc.setPx(tx, ty, 0, RAMPS.pasto, true);
     pc.setPx(tx, ty - 1, 2, RAMPS.pasto, true);
-    if (rng() > 0.4) {
+    if (rng() > 0.32) {
       pc.setPx(tx + 1, ty - 1, 3, RAMPS.pasto, true);
     }
   }
 
-  // Sporadic yellow or pink wildflowers from palette
-  const flowerCount = variant === 1 ? 4 : variant === 2 ? 2 : 1;
+  // Clover / moss micro-clusters for rich ground readability
+  const cloverCount = variant === 1 ? 5 : 3;
+  for (let i = 0; i < cloverCount; i++) {
+    const cx = Math.floor(rng() * 32);
+    const cy = Math.floor(rng() * 32);
+    pc.setIndex(cx, cy, RAMPS.pino[1], true);
+    pc.setIndex(cx + 1, cy, RAMPS.pino[2], true);
+  }
+
+  // Sporadic yellow, pink or cream wildflowers from palette
+  const flowerCount = variant === 1 ? 5 : variant === 2 ? 3 : 1;
   for (let i = 0; i < flowerCount; i++) {
     const fx = Math.floor(rng() * 32);
     const fy = Math.floor(rng() * 32);
-    const colorIdx = rng() > 0.45 ? RAMPS.copa_amarilla[2] : RAMPS.copa_rosa[3];
+    const roll = rng();
+    const colorIdx =
+      roll > 0.55 ? RAMPS.copa_amarilla[2] : roll > 0.2 ? RAMPS.copa_rosa[3] : ROLES.uiCream;
     pc.setPx(fx, fy, 0, RAMPS.pasto, true);
     pc.setIndex(fx, fy - 1, colorIdx, true);
   }
@@ -128,12 +141,13 @@ function makeFlagstoneTile(seed: number): PixelCanvas {
     for (let x = 0; x < 32; x++) {
       const w = worley2Periodic(x / 32, y / 32, 4, seed, 0.78);
       if (w.edge < 0.13) {
-        const grassPeek = hash2f(x, y, seed + 55) > 0.72;
+        const grassPeek = hash2f(x, y, seed + 55) > 0.7;
         pc.setIndex(x, y, grassPeek ? RAMPS.pasto[1] : RAMPS.roca_lado[0]);
       } else {
-        const toneBias = w.cellId > 0.5 ? 1 : 0;
+        const toneBias = w.cellId > 0.55 ? 1 : 0;
         const topRim = w.edge < 0.22 && (x + y) % 2 === 0;
-        const idx = topRim ? 3 : 2 + toneBias;
+        const glint = w.f1 < 0.16 && w.cellId > 0.7;
+        const idx = glint ? 4 : topRim ? 3 : 2 + toneBias;
         pc.setPx(x, y, idx, RAMPS.campfireStone);
       }
     }
@@ -153,14 +167,22 @@ function makeStoneWallTile(seed: number): PixelCanvas {
     while (cx < 32) {
       const bw = 7 + Math.floor(rng() * 6);
       const tone = 1 + Math.floor(rng() * 2);
+      const warmStone = rng() > 0.74;
       for (let py = 1; py < rh - 1; py++) {
         for (let px = 1; px < bw - 1; px++) {
           if ((px === 1 || px === bw - 2) && (py === 1 || py === rh - 2)) continue;
           let idx = tone;
-          if (py === 1) idx = Math.min(3, tone + 1);
-          else if (py === rh - 2) idx = Math.max(0, tone - 1);
-          pc.setPx(cx + px, cy + py, idx, RAMPS.roca_lado, true);
+          if (py === 1 || px === 1) idx = Math.min(3, tone + 1);
+          else if (py === rh - 2 || px === bw - 2) idx = Math.max(0, tone - 1);
+          if (warmStone && idx >= 2) {
+            pc.setIndex(cx + px, cy + py, RAMPS.roca_top[idx - 1], true);
+          } else {
+            pc.setPx(cx + px, cy + py, idx, RAMPS.roca_lado, true);
+          }
         }
+      }
+      if (rng() > 0.85) {
+        pc.setIndex(cx + 2, cy + rh - 2, RAMPS.pasto[0], true);
       }
       cx += bw;
     }
@@ -357,7 +379,9 @@ function makeWaterWavesTile(seed: number): PixelCanvas {
   for (let y = 0; y < 32; y++) {
     for (let x = 0; x < 32; x++) {
       const n = fbm2Periodic(x / 32, y / 32, 4, seed, 3);
-      const idx = n > 0.66 ? 3 : n > 0.5 ? 2 : n > 0.3 ? 1 : 0;
+      const w = worley2Periodic(x / 32, y / 32, 4, seed + 17, 0.72);
+      const v = n * 0.65 + (1 - w.f1) * 0.35;
+      const idx = v > 0.68 ? 4 : v > 0.56 ? 3 : v > 0.42 ? 2 : v > 0.26 ? 1 : 0;
       pc.setPx(x, y, idx, RAMPS.agua);
     }
   }
@@ -369,7 +393,7 @@ function makeWaterFlowTile(seed: number): PixelCanvas {
   for (let y = 0; y < 32; y++) {
     for (let x = 0; x < 32; x++) {
       const n = fbm2Periodic(x / 16, y / 64, 4, seed, 3);
-      const idx = n > 0.62 ? 4 : n > 0.45 ? 2 : 1;
+      const idx = n > 0.64 ? 4 : n > 0.5 ? 3 : n > 0.36 ? 2 : 1;
       pc.setPx(x, y, idx, RAMPS.agua);
     }
   }
@@ -535,12 +559,12 @@ function makeStarDecal(): PixelCanvas {
 
 function makeToonGradient(steps = 4): THREE.DataTexture {
   const data = new Uint8Array(steps * 4);
-  const vals = steps === 3 ? [142, 205, 255] : [132, 186, 230, 255];
+  const vals = steps === 3 ? [136, 202, 255] : [124, 178, 226, 255];
   for (let i = 0; i < steps; i++) {
     const v = vals[i];
-    data[i * 4] = v;
+    data[i * 4] = i === 0 ? Math.max(0, v - 8) : v;
     data[i * 4 + 1] = v;
-    data[i * 4 + 2] = Math.min(255, v + (i === 0 ? 22 : 0));
+    data[i * 4 + 2] = Math.min(255, v + (i === 0 ? 28 : i === 1 ? 10 : 0));
     data[i * 4 + 3] = 255;
   }
   const tex = new THREE.DataTexture(data, steps, 1, THREE.RGBAFormat);

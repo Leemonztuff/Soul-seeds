@@ -29,21 +29,56 @@ import {
 } from '../core/GameActions';
 import { mulberry32 } from '../core/rng';
 import { fbm2Periodic } from '../core/noise';
-import { resolveSpriteFacing } from './rules';
+import { resolveFourWaySpriteFacing, resolveLookDirectionFacing, resolveSpriteFacing } from './rules';
+import {
+  BUILDING_TARGET_MAX_DIM,
+  CREATURE_BASE_SCALE,
+  getNormalizedCreatureScale,
+  HUMAN_HEIGHT_M,
+  LPC_CARD_SIZE_U,
+  LPC_CELL_PX,
+  LPC_GROUND_OFFSET_U,
+  LPC_OPAQUE_HEIGHT_PX,
+} from '../core/scales';
 import { getCoastlineZ, HALF_WORLD_Z, isOceanAt, WORLD_DEPTH } from '../gen/terrain';
 import { isBlockedByVillageStructure, isOnVillagePath, VILLAGE_LAYOUT } from './villageLayout';
 
-test('deterministic RNG, periodic noise, and sprite facing resolve cleanly', () => {
+test('deterministic RNG, periodic noise, and 4-way camera-relative sprite facing resolve cleanly', () => {
   const r1 = mulberry32(42);
   const r2 = mulberry32(42);
   assert.equal(r1(), r2());
   assert.equal(r1(), r2());
   assert.equal(fbm2Periodic(0.25, 0.75, 4, 101), fbm2Periodic(1.25, 1.75, 4, 101));
 
+  // Legacy 3-dir helper preserved
   assert.deepEqual(resolveSpriteFacing(0, 1, 0), { dir: 'S', flipX: false });
   assert.deepEqual(resolveSpriteFacing(0, -1, 0), { dir: 'N', flipX: false });
   assert.deepEqual(resolveSpriteFacing(1, 0, 0), { dir: 'E', flipX: false });
   assert.deepEqual(resolveSpriteFacing(-1, 0, 0), { dir: 'E', flipX: true });
+
+  // Native 4-way facing across 4 camera orbit angles for a South-facing character (+Z)
+  assert.deepEqual(resolveFourWaySpriteFacing(0, 1, 0), { dir: 'S', flipX: false });
+  assert.deepEqual(resolveFourWaySpriteFacing(0, 1, Math.PI / 2), { dir: 'W', flipX: false });
+  assert.deepEqual(resolveFourWaySpriteFacing(0, 1, Math.PI), { dir: 'N', flipX: false });
+  assert.deepEqual(resolveFourWaySpriteFacing(0, 1, -Math.PI / 2), { dir: 'E', flipX: false });
+
+  // NPC facing helper (0 yaw = +Z South) rotates correctly with camera yaw
+  assert.deepEqual(resolveLookDirectionFacing(0, 0), { dir: 'S', flipX: false });
+  assert.deepEqual(resolveLookDirectionFacing(0, Math.PI / 2), { dir: 'W', flipX: false });
+  assert.deepEqual(resolveLookDirectionFacing(0, Math.PI), { dir: 'N', flipX: false });
+  assert.deepEqual(resolveLookDirectionFacing(0, -Math.PI / 2), { dir: 'E', flipX: false });
+
+  // Normalized 1u = 1m metric proportions
+  const expectedHumanVisual = LPC_CARD_SIZE_U * (LPC_OPAQUE_HEIGHT_PX / LPC_CELL_PX);
+  assert.ok(Math.abs(expectedHumanVisual - HUMAN_HEIGHT_M) < 0.01);
+  assert.ok(LPC_GROUND_OFFSET_U < 0);
+  assert.ok(CREATURE_BASE_SCALE.summoner > CREATURE_BASE_SCALE.emberling);
+  assert.ok(
+    getNormalizedCreatureScale('stoneclaw', 'combat') >
+      getNormalizedCreatureScale('emberling', 'combat'),
+  );
+  assert.ok(BUILDING_TARGET_MAX_DIM.coastalLighthouse > BUILDING_TARGET_MAX_DIM.cabin);
+  assert.ok(BUILDING_TARGET_MAX_DIM.cabin > BUILDING_TARGET_MAX_DIM.southLantern);
 });
 
 test('southern coastline extends the map and keeps the lighthouse approach playable', () => {

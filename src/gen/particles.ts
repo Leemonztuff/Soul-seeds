@@ -18,6 +18,7 @@ interface ParticleSlot {
 
 export interface ParticleRig {
   group: THREE.Group;
+  spawnStepDust: (x: number, y: number, z: number, scale?: number) => void;
   update: (dt: number, timeSec: number, fuelRatio: number, nightFactor?: number) => void;
 }
 
@@ -204,10 +205,38 @@ export function createParticleRig(
   rippleMesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(8, 0, 0), 36);
   group.add(rippleMesh);
 
+  // 8. Pooled overworld footstep dust puffs
+  const stepDustCount = 24;
+  const stepDustPool: ParticleSlot[] = [];
+  const stepDustGeo = createBoxSolid(0.18, 0.11, 0.18, 1, true);
+  const stepDustMat = new THREE.MeshBasicMaterial({ color: makePaletteThreeColor(RAMPS.tierra[3]) });
+  const stepDustMesh = new THREE.InstancedMesh(stepDustGeo, stepDustMat, stepDustCount);
+  stepDustMesh.name = 'particles_step_dust';
+  stepDustMesh.frustumCulled = false;
+  for (let i = 0; i < stepDustCount; i++) {
+    stepDustPool.push({ x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0, age: 1, life: 0.45, scale: 0 });
+  }
+  group.add(stepDustMesh);
+  let stepDustCursor = 0;
+
   const _dummy = new THREE.Object3D();
 
   return {
     group,
+    spawnStepDust: (x, y, z, scale = 1) => {
+      const slot = stepDustPool[stepDustCursor % stepDustCount];
+      stepDustCursor = (stepDustCursor + 1) % stepDustCount;
+      const jitter = ((stepDustCursor * 37) % 11) / 11 - 0.5;
+      slot.x = x + jitter * 0.22;
+      slot.y = y + 0.06;
+      slot.z = z - jitter * 0.18;
+      slot.vx = jitter * 0.45;
+      slot.vy = 0.55 + Math.abs(jitter) * 0.4;
+      slot.vz = -jitter * 0.35;
+      slot.age = 0;
+      slot.life = 0.42;
+      slot.scale = scale;
+    },
     update: (dt, timeSec, fuelRatio, nightFactor = 0) => {
       // Sparks
       for (let i = 0; i < sparkCount; i++) {
@@ -350,6 +379,28 @@ export function createParticleRig(
         rippleMesh.setMatrixAt(i, _dummy.matrix);
       }
       rippleMesh.instanceMatrix.needsUpdate = true;
+
+      // Overworld footstep dust
+      for (let i = 0; i < stepDustCount; i++) {
+        const d = stepDustPool[i];
+        if (d.age < d.life) {
+          d.age += dt;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.z += d.vz * dt;
+          const t = Math.min(1, d.age / d.life);
+          const sc = d.scale * (1 - t);
+          _dummy.position.set(d.x, d.y, d.z);
+          _dummy.rotation.set(0, d.age * 4, 0);
+          _dummy.scale.set(sc, sc, sc);
+        } else {
+          _dummy.position.set(0, -999, 0);
+          _dummy.scale.set(0, 0, 0);
+        }
+        _dummy.updateMatrix();
+        stepDustMesh.setMatrixAt(i, _dummy.matrix);
+      }
+      stepDustMesh.instanceMatrix.needsUpdate = true;
     },
   };
 }

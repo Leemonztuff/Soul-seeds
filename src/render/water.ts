@@ -202,34 +202,36 @@ export function createWaterRig(terrain: TerrainData, genTex: GeneratedTextures):
         vec3 w2 = texture2D(uFlowTex, uv2).rgb;
         float foamSample = texture2D(uFoamTex, qWorld * 0.16 + vec2(0.0, -uTime * 0.18)).r;
 
-        float lum = (w1.b * 0.55 + w2.b * 0.45);
+        float depthBias = smoothstep(0.0, 0.45, vEdge);
+        float lum = (w1.b * 0.55 + w2.b * 0.45) + (1.0 - depthBias) * 0.12;
         vec3 col = uDeepCol;
-        if (lum > 0.36) col = uMidCol;
-        if (lum > 0.48) col = uLitCol;
-        if (lum > 0.62) col = uSkyWaterCol;
+        if (lum > 0.34) col = uMidCol;
+        if (lum > 0.46) col = uLitCol;
+        if (lum > 0.61) col = uSkyWaterCol;
 
         if (uUseRefl > 0.5) {
           vec2 screenUv = (vScreenPos.xy / vScreenPos.w) * 0.5 + 0.5;
           screenUv.y = 1.0 - screenUv.y;
-          screenUv.x += (w1.r - 0.5) * 0.03;
+          screenUv.x += (w1.r - 0.5) * 0.032;
           vec3 refl = texture2D(uReflTex, clamp(screenUv, 0.02, 0.98)).rgb;
-          col = mix(col, refl, 0.28);
+          col = mix(col, refl, 0.30);
         } else {
-          col = mix(col, uSkyColor * 0.75, 0.18);
+          col = mix(col, uSkyColor * 0.78, 0.20);
         }
 
-        float shoreMask = 1.0 - smoothstep(0.02, 0.34, vEdge);
-        if (shoreMask * foamSample > 0.35) {
-          col = mix(uFoamLight, uFoamWhite, step(0.55, foamSample));
+        float shoreWave = 0.04 * sin(qWorld.x * 1.1 + uTime * 2.1);
+        float shoreMask = 1.0 - smoothstep(0.02, 0.38 + shoreWave, vEdge);
+        if (shoreMask * foamSample > 0.31) {
+          col = mix(uFoamLight, uFoamWhite, step(0.50, foamSample));
         }
 
-        float sparkleHash = fract(sin(dot(qWorld + floor(uTime * 3.0) * 0.17, vec2(12.9898, 78.233))) * 43758.5453);
-        float sparkleThresh = mix(0.986, 0.994, uNight);
-        if (sparkleHash > sparkleThresh && vEdge > 0.18) {
-          col = mix(uFoamWhite, uSkyWaterCol, uNight);
+        float sparkleHash = fract(sin(dot(qWorld + floor(uTime * 3.2) * 0.17, vec2(12.9898, 78.233))) * 43758.5453);
+        float sparkleThresh = mix(0.982, 0.992, uNight);
+        if (sparkleHash > sparkleThresh && vEdge > 0.14) {
+          col = mix(uFoamWhite, uSkyWaterCol, uNight * 0.85);
         }
 
-        col = mix(col, uDeepCol, uNight * 0.55);
+        col = mix(col, uDeepCol, uNight * 0.52);
 
         gl_FragColor = vec4(col, 1.0);
       }

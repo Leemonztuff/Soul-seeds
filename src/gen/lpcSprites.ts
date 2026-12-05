@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { paletteHex, RAMPS } from '../core/palette';
 import { computeHalfTexelInsetUVs } from '../core/pixelcanvas';
 import { CHAR_ANIM_SPECS, type CharAnimName, type CharDir, type SpriteFrameUV } from './sprites';
 
 export type LpcCharacterId = 'player' | 'mentor' | 'merchant' | 'arena';
+export type LpcDir = CharDir | 'W';
 
 export interface LpcCharacterSheet {
   texture: THREE.CanvasTexture;
@@ -21,17 +23,30 @@ type LpcLayers = Record<SpriteLayer, Record<SpriteAnimation, HTMLImageElement>>;
 
 const SPRITE_SIZE = 64;
 const SPRITE_LAYERS: readonly SpriteLayer[] = ['body', 'pants', 'boots', 'shirt', 'head', 'hair'];
-const DIRECTIONS: readonly { dir: CharDir; row: number }[] = [
-  { dir: 'S', row: 0 },
-  { dir: 'E', row: 2 },
-  { dir: 'N', row: 3 },
+
+/**
+ * Orden canónico de filas en hojas LPC Revised (64×64 por celda, 4 filas × 256 px):
+ * 0 = Norte (espalda), 1 = Oeste (perfil izq.), 2 = Sur (frente), 3 = Este (perfil der.).
+ */
+export const LPC_DIRECTION_ROWS: Record<LpcDir, number> = {
+  N: 0,
+  W: 1,
+  S: 2,
+  E: 3,
+};
+
+const DIRECTIONS: readonly { dir: LpcDir; row: number }[] = [
+  { dir: 'N', row: LPC_DIRECTION_ROWS.N },
+  { dir: 'W', row: LPC_DIRECTION_ROWS.W },
+  { dir: 'S', row: LPC_DIRECTION_ROWS.S },
+  { dir: 'E', row: LPC_DIRECTION_ROWS.E },
 ];
 
 const STYLES: Record<LpcCharacterId, SpriteStyle> = {
-  player: { shirt: '#55736a', hair: '#654632' },
-  mentor: { shirt: '#9d5350', hair: '#a65b37' },
-  merchant: { shirt: '#a47a39', hair: '#69675d' },
-  arena: { shirt: '#526b93', hair: '#393535' },
+  player: { shirt: paletteHex(RAMPS.pino[1]), hair: paletteHex(RAMPS.madera_cabana[3]) },
+  mentor: { shirt: paletteHex(48), hair: paletteHex(49) },
+  merchant: { shirt: paletteHex(RAMPS.moneda[1]), hair: paletteHex(12) },
+  arena: { shirt: paletteHex(32), hair: paletteHex(11) },
 };
 
 const ASSET_PATHS: Record<SpriteLayer, Record<SpriteAnimation, string>> = {
@@ -210,7 +225,7 @@ function createTexture(layers: LpcLayers, style: SpriteStyle): THREE.CanvasTextu
 function addFrames(
   frames: Map<string, SpriteFrameUV>,
   animation: CharAnimName,
-  dir: CharDir,
+  dir: LpcDir,
   row: number,
   count: number,
   sourceAnimation: SpriteAnimation,

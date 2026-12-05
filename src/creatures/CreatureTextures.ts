@@ -54,43 +54,43 @@ export function getCreatureSkinTexture(
       let chosen = baseIdx;
 
       if (rigId === 'emberling') {
-        // Warm molten ember hide with subtle diagonal crack veins and bright sparks
-        const vein = Math.abs(((x + y * 2) % 11) - 5);
-        if (vein === 0 && n > 0.52) {
+        // Warm molten ember hide with glowing magma seams and spark flecks
+        const vein = Math.abs(((x + y * 2) % 9) - 4);
+        if (vein === 0 && n > 0.42) {
           chosen = hiIdx;
-        } else if ((x + y) % 4 === 0 && n > 0.62) {
+        } else if ((x + y) % 4 === 0 && n > 0.56) {
           chosen = trimIdx;
-        } else if (n > 0.93) {
+        } else if (n > 0.91) {
           chosen = hiIdx;
         }
       } else if (rigId === 'mossback') {
-        // Bark vertical grain + organic mossy lichen flecks
+        // Bark vertical grain + rich mossy lichen tufts
         const grain = (x + Math.floor(Math.sin(y * 0.45) * 1.5)) % 5;
-        if (grain === 0 && n > 0.35) {
+        if (grain === 0 && n > 0.3) {
           chosen = trimIdx;
-        } else if (layer === 'secondary' && ((x >> 1) + (y >> 1)) % 3 === 0 && n > 0.48) {
+        } else if (layer === 'secondary' && ((x >> 1) + (y >> 1)) % 3 === 0 && n > 0.42) {
           chosen = hiIdx;
-        } else if (n > 0.84) {
+        } else if (n > 0.82) {
           chosen = hiIdx;
         }
       } else if (rigId === 'aquafin') {
-        // Overlapping stylized diamond fish scales
+        // Overlapping stylized diamond fish scales with specular droplet sheen
         const row = y >> 2;
         const sx = (x + (row & 1) * 3) % 6;
         const sy = y % 4;
         const edge = sx === 0 || sy === 3 || (sx === 5 && sy >= 2);
         if (edge) {
           chosen = trimIdx;
-        } else if (sx === 2 && sy === 1 && n > 0.35) {
+        } else if (sx === 2 && sy === 1 && n > 0.28) {
           chosen = hiIdx;
         }
       } else if (rigId === 'stoneclaw') {
-        // Faceted granite / mineral plates with fracture seams and crystal flecks
+        // Faceted granite / mineral plates with beveled crystal rim and fracture seams
         const cellX = x % 8;
         const cellY = (y + ((x >> 3) & 1) * 4) % 8;
         if (cellX === 0 || cellY === 0) {
           chosen = trimIdx;
-        } else if (cellX === 1 && cellY === 1) {
+        } else if ((cellX === 1 || cellY === 1) && n > 0.35) {
           chosen = hiIdx;
         } else if (n > 0.88) {
           chosen = hiIdx;
@@ -98,30 +98,30 @@ export function getCreatureSkinTexture(
           chosen = trimIdx;
         }
       } else if (rigId === 'wispkin') {
-        // Mystic woven cloak with horizontal glowing rune stitch band
-        const isBand = y >= 24 && y <= 27;
-        if (isBand && (x % 4 === 1 || (x % 4 === 2 && y === 25))) {
+        // Mystic woven cloak with twin glowing rune stitch bands
+        const isBand = (y >= 24 && y <= 27) || (y >= 8 && y <= 9);
+        if (isBand && (x % 4 === 1 || (x % 4 === 2 && (y === 25 || y === 8)))) {
           chosen = hiIdx;
-        } else if ((x + y) % 6 === 0 && n > 0.5) {
+        } else if ((x + y) % 5 === 0 && n > 0.46) {
           chosen = trimIdx;
-        } else if (n > 0.94) {
+        } else if (n > 0.92) {
           chosen = hiIdx;
         }
       } else if (rigId === 'thornbeast') {
-        // Bristled fur + aggressive diagonal tiger/bramble striping
-        const stripe = (x * 2 + y) % 9;
-        if (stripe <= 1 && n > 0.25) {
+        // Bristled fur + bold diagonal bramble striping
+        const stripe = (x * 2 + y) % 8;
+        if (stripe <= 1 && n > 0.22) {
           chosen = trimIdx;
-        } else if (stripe === 2 && n > 0.78) {
+        } else if (stripe === 2 && n > 0.72) {
           chosen = hiIdx;
-        } else if (y % 2 === 0 && n > 0.72) {
+        } else if (y % 2 === 0 && n > 0.7) {
           chosen = trimIdx;
         }
       } else {
-        // Summoner woven cloth with subtle gold trim band
-        if (y >= 26 && y <= 28) {
-          chosen = hiIdx;
-        } else if ((x + y) % 4 === 0 && n > 0.65) {
+        // Summoner woven cloak with double gold trim band
+        if (y >= 25 && y <= 28) {
+          chosen = y === 26 ? trimIdx : hiIdx;
+        } else if ((x + y) % 4 === 0 && n > 0.6) {
           chosen = trimIdx;
         }
       }

@@ -1,6 +1,6 @@
 {
   "name": "Monster seed reborn",
-  "description": "Un survival/crafting acogedor en 3D con estilo pixel art, cámara aérea giratoria, ambientado en un claro de bosque otoñal.",
+  "description": "JRPG táctico 3D isométrico inspirado en PS1: explora, recolecta semillas y soluciones, incuba criaturas y combate por turnos.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

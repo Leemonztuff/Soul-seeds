@@ -96,29 +96,40 @@ export function createPostProcessRig(lutData?: Lut64Data): PostProcessRig {
         vec3 col = texture(tDiffuse, snappedUv).rgb;
 
         if (uEnabled > 0.5) {
-          // Subtle bloom on bright fire/window/lantern pixels (linear domain)
+          // 8-tap radial + diagonal bloom halo on bright fire/window/lantern/orb pixels
           vec3 bloom = vec3(0.0);
-          vec2 offsets[4];
+          vec2 offsets[8];
           offsets[0] = vec2(uTexelSize.x, 0.0);
           offsets[1] = vec2(-uTexelSize.x, 0.0);
           offsets[2] = vec2(0.0, uTexelSize.y);
           offsets[3] = vec2(0.0, -uTexelSize.y);
+          offsets[4] = vec2(uTexelSize.x, uTexelSize.y) * 1.65;
+          offsets[5] = vec2(-uTexelSize.x, uTexelSize.y) * 1.65;
+          offsets[6] = vec2(uTexelSize.x, -uTexelSize.y) * 1.65;
+          offsets[7] = vec2(-uTexelSize.x, -uTexelSize.y) * 1.65;
 
-          for (int i = 0; i < 4; i++) {
+          for (int i = 0; i < 8; i++) {
+            float weight = i < 4 ? 1.0 : 0.65;
             vec3 s = texture(tDiffuse, snappedUv + offsets[i]).rgb;
             float l = dot(s, vec3(0.2126, 0.7152, 0.0722));
-            float mask = smoothstep(0.55, 0.92, l);
-            bloom += s * mask;
+            float mask = smoothstep(0.52, 0.90, l);
+            bloom += s * mask * weight;
           }
-          col += bloom * mix(0.05, 0.13, uNight);
+          col += bloom * mix(0.038, 0.095, uNight);
 
-          // Warm golden grading by day, cool moonlight saturation by night (before quantization)
+          // Richer saturation, subtle shadow contrast, and warm-day/cool-night grading
           float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-          col = mix(vec3(luma), col, 1.10);
-          vec3 warmTint = vec3(1.04, 1.00, 0.93);
-          vec3 nightTint = vec3(0.90, 0.94, 1.08);
+          col = mix(vec3(luma), col, mix(1.16, 1.08, uNight));
+          col = clamp(col * 1.03 - 0.008, 0.0, 1.0);
+          vec3 warmTint = vec3(1.05, 1.00, 0.92);
+          vec3 nightTint = vec3(0.89, 0.94, 1.10);
           col *= mix(warmTint, nightTint, uNight * 0.85);
-          col += vec3(0.015, 0.008, -0.004) * uWarmth * (1.0 - uNight);
+          col += vec3(0.018, 0.009, -0.004) * uWarmth * (1.0 - uNight);
+
+          // Gentle atmospheric framing vignette
+          float edgeDist = length(vUv - 0.5);
+          float vignette = smoothstep(0.95, 0.28, edgeDist);
+          col *= mix(0.86, 1.0, vignette);
         }
 
         // Manual Linear -> sRGB conversion (outputColorSpace is LinearSRGBColorSpace)

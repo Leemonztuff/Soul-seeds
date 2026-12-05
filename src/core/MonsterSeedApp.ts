@@ -33,10 +33,18 @@ import { createCombatScene3D } from '../combat/CombatScene3D';
 import { getActiveUnit } from '../combat/TacticalCombatEngine';
 import type { CombatEncounterConfig } from '../combat/types';
 import { disposeObject3D, makeTwoSidedCardGeometry, TEXELS_PER_UNIT } from '../core/geometry';
-import { makePaletteThreeColor, paletteHex, ROLES } from '../core/palette';
+import { makePaletteThreeColor, paletteHex, RAMPS, ROLES } from '../core/palette';
+import {
+  BUILDING_TARGET_MAX_DIM,
+  getNormalizedCreatureScale,
+  LPC_CARD_SIZE_U,
+  LPC_GROUND_OFFSET_U,
+  PICKUP_WORLD_SCALE,
+  PROCEDURAL_CHAR_CARD_SIZE_U,
+} from '../core/scales';
 import { createCameraRig } from '../game/camera';
 import { createInputHub } from '../game/input';
-import { resolveSpriteFacing } from '../game/rules';
+import { resolveFourWaySpriteFacing, resolveLookDirectionFacing } from '../game/rules';
 import { isBlockedByVillageStructure, VILLAGE_LAYOUT } from '../game/villageLayout';
 import {
   createCreatureCorral,
@@ -98,6 +106,7 @@ interface OverworldFollowerNode {
   pos: THREE.Vector3;
   yaw: number;
   baseYaw: number;
+  dustTimer: number;
 }
 
 function qualityToPipelineConfig(q: QualityLevel): RenderPipelineConfig {
@@ -175,7 +184,12 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
   const worldScene = new THREE.Scene();
   const devAxes = new THREE.AxesHelper(5);
   devAxes.visible = false;
-  const devGrid = new THREE.GridHelper(40, 40, 0x7d8f8c, 0x667572);
+  const devGrid = new THREE.GridHelper(
+    40,
+    40,
+    paletteHex(ROLES.uiDisabled),
+    paletteHex(RAMPS.roca_lado[1]),
+  );
   devGrid.position.y = 0.035;
   devGrid.visible = false;
   const devGridMaterial = devGrid.material as THREE.Material;
@@ -636,9 +650,10 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
   arenaPost.rotation.y = ARENA_POS.rotationY ?? Math.PI * 0.4;
   worldScene.add(arenaPost);
 
+  const villageBuildings: THREE.Group[] = [];
   for (const buildingDef of VILLAGE_LAYOUT.districtBuildings) {
     const footprint = buildingDef.footprint;
-    const building = createVillageModel(buildingDef.modelPath, buildingDef.targetMaxDimension);
+    const building = createVillageModel(buildingDef.modelPath, buildingDef.targetMaxDimension, genTex);
     building.name = buildingDef.id;
     building.position.set(
       footprint.x,
@@ -647,10 +662,15 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
     );
     building.rotation.y = footprint.rotationY ?? 0;
     worldScene.add(building);
+    villageBuildings.push(building);
   }
 
   const lighthouseSite = VILLAGE_LAYOUT.coastalLighthouse;
-  const lighthouse = createVillageModel('/assets/building2/faro.glb', 8.2);
+  const lighthouse = createVillageModel(
+    '/assets/building2/faro.glb',
+    BUILDING_TARGET_MAX_DIM.coastalLighthouse,
+    genTex,
+  );
   lighthouse.name = 'coastal_lighthouse';
   lighthouse.position.set(
     lighthouseSite.x,
@@ -659,6 +679,7 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
   );
   lighthouse.rotation.y = lighthouseSite.rotationY ?? 0;
   worldScene.add(lighthouse);
+  villageBuildings.push(lighthouse);
 
   ui.setLoadingProgress(60, 'Sembrando vegetación y agua...');
   const vegetation = generateVegetation(state.seed + 31, terrain, genTex, toonMatFactory);
@@ -703,6 +724,7 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
   applySpriteFrameUVs(charGeo, charFrameMap.get('idle:S:0')!);
   const charMaterial = new THREE.MeshBasicMaterial({ map: spriteTex, alphaTest: 0.5 });
   const charMesh = new THREE.Mesh(charGeo, charMaterial);
+  charMesh.scale.set(PROCEDURAL_CHAR_CARD_SIZE_U, PROCEDURAL_CHAR_CARD_SIZE_U, 1);
   charMesh.rotation.order = 'YXZ';
   charMesh.castShadow = true;
   worldScene.add(charMesh);
@@ -773,9 +795,10 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
       const species = getMonsterSpecies(mon.speciesId);
       if (!species) return;
 
+      const rigId = resolveCreatureRigId(mon.speciesId, species.archetype);
       const group = new THREE.Group();
       const creature = createCreatureInstance3D(
-        profileFromMonsterInstance(mon, species, 1.08),
+        profileFromMonsterInstance(mon, species, getNormalizedCreatureScale(rigId, 'overworldFollower')),
         genTex.toonGradient,
       );
       group.add(creature.group);
@@ -797,6 +820,7 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
         pos: new THREE.Vector3(fx, fy, fz),
         yaw: 0,
         baseYaw: 0,
+        dustTimer: 0,
       });
     });
   };
@@ -809,10 +833,11 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
     seedOffset: number;
     x: number;
     z: number;
+    defaultFacingYaw: number;
   }[] = [
-    { id: 'npc_mentor', archetype: 'herbalist', seedOffset: 15, x: VILLAGE_LAYOUT.npcs.mentor.x, z: VILLAGE_LAYOUT.npcs.mentor.z },
-    { id: 'npc_merchant', archetype: 'ranger', seedOffset: 22, x: VILLAGE_LAYOUT.npcs.merchant.x, z: VILLAGE_LAYOUT.npcs.merchant.z },
-    { id: 'npc_arena', archetype: 'carpenter', seedOffset: 29, x: VILLAGE_LAYOUT.npcs.arena.x, z: VILLAGE_LAYOUT.npcs.arena.z },
+    { id: 'npc_mentor', archetype: 'herbalist', seedOffset: 15, x: VILLAGE_LAYOUT.npcs.mentor.x, z: VILLAGE_LAYOUT.npcs.mentor.z, defaultFacingYaw: 0.35 },
+    { id: 'npc_merchant', archetype: 'ranger', seedOffset: 22, x: VILLAGE_LAYOUT.npcs.merchant.x, z: VILLAGE_LAYOUT.npcs.merchant.z, defaultFacingYaw: -0.45 },
+    { id: 'npc_arena', archetype: 'carpenter', seedOffset: 29, x: VILLAGE_LAYOUT.npcs.arena.x, z: VILLAGE_LAYOUT.npcs.arena.z, defaultFacingYaw: -Math.PI * 0.4 },
   ];
   const proxyGeo = new THREE.SphereGeometry(0.75, 6, 4);
   const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
@@ -826,6 +851,7 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
     applySpriteFrameUVs(geo, fMap.get('idle:S:0')!);
     const material = new THREE.MeshBasicMaterial({ map: sheet.texture, alphaTest: 0.5 });
     const mesh = new THREE.Mesh(geo, material);
+    mesh.scale.set(PROCEDURAL_CHAR_CARD_SIZE_U, PROCEDURAL_CHAR_CARD_SIZE_U, 1);
     mesh.rotation.order = 'YXZ';
     worldScene.add(mesh);
 
@@ -835,7 +861,16 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
     worldScene.add(npcProxy);
     interactProxies.push(npcProxy);
 
-    return { ...n, geo, mesh, fMap, material, texture: sheet.texture };
+    return {
+      ...n,
+      geo,
+      mesh,
+      fMap,
+      material,
+      texture: sheet.texture,
+      facingYaw: n.defaultFacingYaw,
+      lastFrameKey: '',
+    };
   });
 
   // World Pickups & Wild Enemies with clickable proxies
@@ -849,7 +884,9 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
             genTex,
           )
         : createSolutionPickupMesh3D(ROLES.uiBlue, genTex);
+    mesh.scale.setScalar(PICKUP_WORLD_SCALE);
     mesh.position.set(p.x, gy, p.z);
+    mesh.userData.baseY = gy;
     worldScene.add(mesh);
 
     const hitProxy = new THREE.Mesh(proxyGeo, proxyMat);
@@ -879,7 +916,7 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
           defensiveness: 45,
         },
         agility: species?.baseStats.agility ?? 14,
-        scale: 1.04,
+        scale: getNormalizedCreatureScale(rigId, 'wildEnemy'),
       },
       genTex.toonGradient,
     );
@@ -956,9 +993,9 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
   let lastHudPush = 0;
   let elapsedSec = 0;
   let currentAnim: CharAnimName = 'idle';
-  let lastFacing = { dir: 'S' as 'S' | 'N' | 'E', flipX: false };
   let lastCharFrameKey = '';
   let lpcSpritesActive = false;
+  let stepDustCooldown = 0;
   const temporaryLpcTextures: THREE.Texture[] = [];
   let fpsAccumFrames = 0;
   let fpsAccumMs = 0;
@@ -987,14 +1024,15 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
       charMaterial.map = sheets.player.texture;
       charMaterial.needsUpdate = true;
       replaceFrames(charFrameMap, sheets.player.frames);
-      charMesh.scale.set(1.6, 1.8, 1);
+      charMesh.scale.set(LPC_CARD_SIZE_U, LPC_CARD_SIZE_U, 1);
 
       for (const npc of npcVisuals) {
         const sheet = sheets[npcSpriteIds[npc.id]];
         npc.material.map = sheet.texture;
         npc.material.needsUpdate = true;
         replaceFrames(npc.fMap, sheet.frames);
-        npc.mesh.scale.set(1.6, 1.8, 1);
+        npc.mesh.scale.set(LPC_CARD_SIZE_U, LPC_CARD_SIZE_U, 1);
+        npc.lastFrameKey = '';
       }
       lpcSpritesActive = true;
       lastCharFrameKey = '';
@@ -1063,10 +1101,26 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
       return;
     }
 
-    // Overworld rendering
-    snapBillboardPos(playerPos.x, playerPos.y, playerPos.z, cameraRig.yaw, charMesh.position);
+    // Overworld rendering — camera-reactive 4-way facing + grounded metric offset
+    const charGroundY = playerPos.y + (lpcSpritesActive ? LPC_GROUND_OFFSET_U : 0);
+    snapBillboardPos(playerPos.x, charGroundY, playerPos.z, cameraRig.yaw, charMesh.position);
     charMesh.rotation.set(-0.46, cameraRig.yaw, 0);
     shadowDisc.position.set(charMesh.position.x, playerPos.y + 0.02, charMesh.position.z);
+
+    if (currentAnim === 'walk') {
+      stepDustCooldown -= dt;
+      if (stepDustCooldown <= 0) {
+        stepDustCooldown = 0.24;
+        particles.spawnStepDust(playerPos.x, playerPos.y, playerPos.z, 0.9);
+      }
+    } else {
+      stepDustCooldown = Math.min(stepDustCooldown, 0.04);
+    }
+
+    const rawFacing = resolveFourWaySpriteFacing(lastPlayerMoveDirX, lastPlayerMoveDirZ, cameraRig.yaw);
+    const hasNativeDir = charFrameMap.has(`${currentAnim}:${rawFacing.dir}:0`);
+    const resolvedDir = hasNativeDir ? rawFacing.dir : rawFacing.dir === 'W' ? 'E' : rawFacing.dir;
+    const resolvedFlipX = hasNativeDir ? rawFacing.flipX : rawFacing.dir === 'W';
 
     const frameCount = lpcSpritesActive
       ? currentAnim === 'idle'
@@ -1079,11 +1133,11 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
         : 6;
     const animFps = currentAnim === 'idle' ? 2.5 : 9;
     const frameIdx = Math.floor(elapsedSec * animFps) % frameCount;
-    const charKey = `${currentAnim}:${lastFacing.dir}:${frameIdx}:${lastFacing.flipX ? 1 : 0}`;
+    const charKey = `${currentAnim}:${resolvedDir}:${frameIdx}:${resolvedFlipX ? 1 : 0}`;
     if (charKey !== lastCharFrameKey) {
       lastCharFrameKey = charKey;
-      const meta = charFrameMap.get(`${currentAnim}:${lastFacing.dir}:${frameIdx}`);
-      if (meta) applySpriteFrameUVs(charGeo, meta, lastFacing.flipX);
+      const meta = charFrameMap.get(`${currentAnim}:${resolvedDir}:${frameIdx}`);
+      if (meta) applySpriteFrameUVs(charGeo, meta, resolvedFlipX);
     }
 
     // Active squad 3D creatures smoothly trail player with separation & collision avoidance
@@ -1177,25 +1231,50 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
       f.group.position.copy(f.pos);
       f.group.rotation.y = f.yaw;
       f.creature.setLocomotion(moveSpeed > 3.1 ? 'run' : moveSpeed > 0.35 ? 'walk' : 'idle');
+      if (moveSpeed > 1.8) {
+        f.dustTimer -= dt;
+        if (f.dustTimer <= 0) {
+          f.dustTimer = 0.28;
+          particles.spawnStepDust(f.pos.x, f.pos.y, f.pos.z, 0.72);
+        }
+      } else {
+        f.dustTimer = Math.min(f.dustTimer, 0.05);
+      }
       f.creature.update(dt);
     });
 
-    // NPCs
+    // NPCs — dynamic 4-way facing toward player when close, camera-orbit reactive
     for (const n of npcVisuals) {
       const gy = terrain.getHeight(n.x, n.z);
-      snapBillboardPos(n.x, gy, n.z, cameraRig.yaw, n.mesh.position);
+      const npcY = gy + (lpcSpritesActive ? LPC_GROUND_OFFSET_U : 0);
+      snapBillboardPos(n.x, npcY, n.z, cameraRig.yaw, n.mesh.position);
       n.mesh.rotation.set(-0.46, cameraRig.yaw, 0);
-      const rf = Math.floor(elapsedSec * 2) % (lpcSpritesActive ? 3 : 2);
-      const rm = n.fMap.get(`idle:S:${rf}`);
-      if (rm) applySpriteFrameUVs(n.geo, rm, false);
-    }
 
-    // Gentle hover rotation on pickups & live articulated idle on wild monsters
-    for (const pn of pickupNodes) {
-      if (!pn.data.collected) {
-        pn.mesh.rotation.y = elapsedSec * 1.4;
+      const toPX = playerPos.x - n.x;
+      const toPZ = playerPos.z - n.z;
+      n.facingYaw = Math.hypot(toPX, toPZ) < 4.5 ? Math.atan2(toPX, toPZ) : n.defaultFacingYaw;
+
+      const npcFacing = resolveLookDirectionFacing(n.facingYaw, cameraRig.yaw);
+      const hasNpcDir = n.fMap.has(`idle:${npcFacing.dir}:0`);
+      const npcDir = hasNpcDir ? npcFacing.dir : npcFacing.dir === 'W' ? 'E' : npcFacing.dir;
+      const npcFlip = hasNpcDir ? npcFacing.flipX : npcFacing.dir === 'W';
+      const rf = Math.floor(elapsedSec * 2) % (lpcSpritesActive ? 3 : 2);
+      const npcKey = `idle:${npcDir}:${rf}:${npcFlip ? 1 : 0}`;
+      if (npcKey !== n.lastFrameKey) {
+        n.lastFrameKey = npcKey;
+        const rm = n.fMap.get(`idle:${npcDir}:${rf}`);
+        if (rm) applySpriteFrameUVs(n.geo, rm, npcFlip);
       }
     }
+
+    // Gentle hover bob + rotation on pickups & live articulated idle on wild monsters
+    pickupNodes.forEach((pn, idx) => {
+      if (!pn.data.collected) {
+        const baseY = (pn.mesh.userData.baseY as number | undefined) ?? terrain.getHeight(pn.data.x, pn.data.z);
+        pn.mesh.position.y = baseY + Math.sin(elapsedSec * 2.6 + idx * 1.1) * 0.07;
+        pn.mesh.rotation.y = elapsedSec * 1.4;
+      }
+    });
     for (const wn of wildEnemyNodes) {
       if (wn.group.visible) {
         const gy = terrain.getHeight(wn.data.x, wn.data.z);
@@ -1233,6 +1312,13 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
     hemiLight.intensity = _lighting.hemiIntensity;
 
     cabin.setNightEmissive(_lighting.nightFactor);
+    for (const vb of villageBuildings) {
+      const accentLight = vb.userData.accentLight as THREE.PointLight | undefined;
+      if (accentLight) {
+        const baseIntensity = (vb.userData.accentBaseIntensity as number | undefined) ?? 1.2;
+        accentLight.intensity = baseIntensity * (0.2 + _lighting.nightFactor * 1.15);
+      }
+    }
     vegetation.group.visible = developerSettings.showVegetation;
     vegetation.windUniforms.uTime.value = elapsedSec;
     vegetation.windUniforms.uGust.value =
@@ -1525,7 +1611,6 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
       const moveMag = Math.hypot(moveVx, moveVz);
       if (moveMag > 0.05) {
         currentAnim = 'walk';
-        lastFacing = resolveSpriteFacing(moveVx, moveVz, cameraRig.yaw);
         lastPlayerMoveDirX = moveVx / moveMag;
         lastPlayerMoveDirZ = moveVz / moveMag;
       } else {

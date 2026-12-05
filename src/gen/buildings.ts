@@ -14,6 +14,8 @@ import { mulberry32 } from '../core/rng';
 import { computeGroundedModelTransform } from '../game/villageLayout';
 import type { GeneratedTextures } from './textures';
 
+import { BUILDING_TARGET_MAX_DIM } from '../core/scales';
+
 export type CabinVariant = 'barrel' | 'gable' | 'turret';
 
 export interface CabinRig {
@@ -23,6 +25,41 @@ export interface CabinRig {
   lanternMaterials: THREE.MeshStandardMaterial[];
   lanternLights: THREE.PointLight[];
   setNightEmissive: (nightFactor: number) => void;
+}
+
+function convertGlbMeshToToon(mesh: THREE.Mesh, genTex?: GeneratedTextures): void {
+  if (!mesh.material) return;
+  const srcMats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  const converted = srcMats.map((mat) => {
+    if (!genTex) {
+      if ('roughness' in mat) {
+        const std = mat as THREE.MeshStandardMaterial;
+        std.roughness = Math.max(std.roughness ?? 0.7, 0.78);
+        std.metalness = Math.min(std.metalness ?? 0, 0.08);
+      }
+      mat.needsUpdate = true;
+      return mat;
+    }
+    const std = mat as THREE.MeshStandardMaterial;
+    const map = std.map ?? null;
+    if (map) {
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.minFilter = THREE.NearestFilter;
+      map.magFilter = THREE.NearestFilter;
+      map.generateMipmaps = false;
+      map.needsUpdate = true;
+    }
+    const toon = new THREE.MeshToonMaterial({
+      color: std.color ? std.color.clone() : makePaletteThreeColor(ROLES.uiIvory),
+      map,
+      gradientMap: genTex.toonGradient,
+      emissive: std.emissive ? std.emissive.clone() : makePaletteThreeColor(ROLES.uiInk),
+      emissiveIntensity: std.emissiveIntensity ?? 0,
+    });
+    std.dispose();
+    return toon;
+  });
+  mesh.material = Array.isArray(mesh.material) ? converted : converted[0];
 }
 
 function addProceduralCabin(
@@ -206,7 +243,7 @@ export function createCabin(
         const transform = computeGroundedModelTransform(
           [rawBox.min.x, rawBox.min.y, rawBox.min.z],
           [rawBox.max.x, rawBox.max.y, rawBox.max.z],
-          5.4,
+          BUILDING_TARGET_MAX_DIM.cabin,
         );
 
         model.scale.setScalar(transform.scale);
@@ -225,19 +262,14 @@ export function createCabin(
             const mesh = child as THREE.Mesh;
             mesh.castShadow = true;
             mesh.receiveShadow = true;
-            if (mesh.material) {
-              const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-              mats.forEach((mat: THREE.Material) => {
-                if ('roughness' in mat) {
-                  const std = mat as THREE.MeshStandardMaterial;
-                  std.roughness = Math.max(std.roughness ?? 0.7, 0.68);
-                  std.metalness = Math.min(std.metalness ?? 0, 0.12);
-                }
-                mat.needsUpdate = true;
-              });
-            }
+            convertGlbMeshToToon(mesh, genTex);
           }
         });
+
+        const porchLight = new THREE.PointLight(paletteHex(ROLES.lanternLight), 0.25, 6.5, 1.8);
+        porchLight.position.set(0, 1.85, 2.2);
+        group.add(porchLight);
+        lanternLights.push(porchLight);
 
         group.add(model);
       },
@@ -266,13 +298,17 @@ export function createCabin(
         material.emissiveIntensity = 0.15 + factor * 2.2;
       }
       for (const light of lanternLights) {
-        light.intensity = factor * 0.8;
+        light.intensity = 0.2 + factor * 1.4;
       }
     },
   };
 }
 
-export function createVillageModel(modelPath: string, targetMaxDimension: number): THREE.Group {
+export function createVillageModel(
+  modelPath: string,
+  targetMaxDimension: number,
+  genTex?: GeneratedTextures,
+): THREE.Group {
   const group = new THREE.Group();
   group.name = `village_model_${modelPath.split('/').filter(Boolean).at(-1) ?? 'building'}`;
 
@@ -302,16 +338,31 @@ export function createVillageModel(modelPath: string, targetMaxDimension: number
         const mesh = child as THREE.Mesh;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        for (const material of materials) {
-          if ('roughness' in material) {
-            const standard = material as THREE.MeshStandardMaterial;
-            standard.roughness = Math.max(standard.roughness ?? 0.7, 0.68);
-            standard.metalness = Math.min(standard.metalness ?? 0, 0.12);
-          }
-          material.needsUpdate = true;
-        }
+        convertGlbMeshToToon(mesh, genTex);
       });
+
+      if (modelPath.includes('faro.glb')) {
+        const beaconLight = new THREE.PointLight(paletteHex(ROLES.goldenSun), 2.4, 22, 1.4);
+        beaconLight.position.set(0, targetMaxDimension * 0.88, 0);
+        group.add(beaconLight);
+        group.userData.accentLight = beaconLight;
+        group.userData.accentBase = 1.1;
+        group.userData.accentNightBoost = 3.2;
+      } else if (modelPath.includes('farol.glb')) {
+        const lanternLight = new THREE.PointLight(paletteHex(ROLES.lanternLight), 1.4, 11, 1.6);
+        lanternLight.position.set(0, targetMaxDimension * 0.82, 0.35);
+        group.add(lanternLight);
+        group.userData.accentLight = lanternLight;
+        group.userData.accentBase = 0.55;
+        group.userData.accentNightBoost = 2.4;
+      } else if (modelPath.includes('forge.glb')) {
+        const forgeLight = new THREE.PointLight(paletteHex(ROLES.campfireLight), 1.3, 9, 1.7);
+        forgeLight.position.set(0, 1.1, 1.5);
+        group.add(forgeLight);
+        group.userData.accentLight = forgeLight;
+        group.userData.accentBase = 0.7;
+        group.userData.accentNightBoost = 1.9;
+      }
 
       group.add(model);
     },

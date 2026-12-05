@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createBoxSolid, disposeObject3D } from '../core/geometry';
 import { makePaletteThreeColor, paletteHex, RAMPS, ROLES } from '../core/palette';
+import { COMBAT_GRID_METRICS, getNormalizedCreatureScale } from '../core/scales';
 import {
   createCreatureInstance3D,
   resolveCreatureRigId,
@@ -41,8 +42,8 @@ interface CombatUnitVisual {
   combatFocusTimer: number;
 }
 
-const TILE_STEP = 1.45;
-const ELEV_STEP = 0.42;
+const TILE_STEP = COMBAT_GRID_METRICS.tileStep;
+const ELEV_STEP = COMBAT_GRID_METRICS.elevStep;
 
 function shortestAngleDelta(from: number, to: number): number {
   let d = (to - from) % (Math.PI * 2);
@@ -70,12 +71,16 @@ export function createCombatScene3D(genTex: GeneratedTextures, aspect: number): 
   const hemi = new THREE.HemisphereLight(paletteHex(ROLES.hemiDaySky), paletteHex(ROLES.grassShadow), 1.15);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight(paletteHex(ROLES.goldenSun), 1.75);
+  const sun = new THREE.DirectionalLight(paletteHex(ROLES.goldenSun), 1.8);
   sun.position.set(14, 22, 16);
   sun.castShadow = true;
   sun.shadow.mapSize.width = 1024;
   sun.shadow.mapSize.height = 1024;
   scene.add(sun);
+
+  const rimLight = new THREE.DirectionalLight(paletteHex(ROLES.uiBlue), 0.72);
+  rimLight.position.set(-14, 14, -14);
+  scene.add(rimLight);
 
   const arenaGroup = new THREE.Group();
   scene.add(arenaGroup);
@@ -115,8 +120,8 @@ export function createCombatScene3D(genTex: GeneratedTextures, aspect: number): 
     gradientMap: genTex.toonGradient,
   });
 
-  const matTileGrassA = new THREE.MeshToonMaterial({ map: genTex.textures.grass, gradientMap: genTex.toonGradient });
-  const matTileGrassB = new THREE.MeshToonMaterial({ color: paletteHex(RAMPS.roca_top[0]), map: genTex.textures.grass, gradientMap: genTex.toonGradient });
+  const matTileGrassA = new THREE.MeshToonMaterial({ map: genTex.textures.grass0, gradientMap: genTex.toonGradient });
+  const matTileGrassB = new THREE.MeshToonMaterial({ color: paletteHex(RAMPS.roca_top[0]), map: genTex.textures.grass2, gradientMap: genTex.toonGradient });
   const matTileStone = new THREE.MeshToonMaterial({ map: genTex.textures.stoneWall, gradientMap: genTex.toonGradient });
   const matTileBlocked = new THREE.MeshToonMaterial({ color: paletteHex(RAMPS.roca_lado[1]), map: genTex.textures.stoneWall, gradientMap: genTex.toonGradient });
 
@@ -153,6 +158,7 @@ export function createCombatScene3D(genTex: GeneratedTextures, aspect: number): 
   const spawnUnitVisual = (u: CombatUnit, state: TacticalCombatState, isSummonEntry: boolean): CombatUnitVisual => {
     const holder = new THREE.Group();
     const rigId = resolveCreatureRigId(u.speciesId, u.archetype);
+    const unitScale = getNormalizedCreatureScale(rigId, 'combat');
     const creature = createCreatureInstance3D(
       {
         speciesId: u.speciesId,
@@ -162,7 +168,7 @@ export function createCombatScene3D(genTex: GeneratedTextures, aspect: number): 
         behavior: u.behavior,
         agility: u.agility,
         mutation: u.mutation,
-        scale: u.isSummoner ? 1.08 : 1.18,
+        scale: unitScale,
       },
       genTex.toonGradient,
     );
@@ -173,9 +179,10 @@ export function createCombatScene3D(genTex: GeneratedTextures, aspect: number): 
       creature.triggerBurst('summon_aura', 10);
     }
 
+    const ringScale = Math.max(0.88, Math.min(1.22, unitScale * 0.92));
     const ringColor = u.team === 'player' ? ROLES.uiBlue : ROLES.uiTerracotta;
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.46, 0.6, 16),
+      new THREE.RingGeometry(0.45 * ringScale, 0.59 * ringScale, 16),
       new THREE.MeshBasicMaterial({ color: paletteHex(ringColor), transparent: true, opacity: 0.9 }),
     );
     ring.rotation.x = -Math.PI / 2;
@@ -183,7 +190,7 @@ export function createCombatScene3D(genTex: GeneratedTextures, aspect: number): 
     holder.add(ring);
 
     const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.45, 12),
+      new THREE.CircleGeometry(0.45 * ringScale, 12),
       new THREE.MeshBasicMaterial({ color: paletteHex(ROLES.grassShadow), transparent: true, opacity: 0.68 }),
     );
     shadow.rotation.x = -Math.PI / 2;

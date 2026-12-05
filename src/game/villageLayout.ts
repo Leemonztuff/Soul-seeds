@@ -1,3 +1,5 @@
+import { BUILDING_TARGET_MAX_DIM } from '../core/scales';
+
 export interface Vec2XZ {
   readonly x: number;
   readonly z: number;
@@ -72,8 +74,8 @@ export const VILLAGE_LAYOUT = {
   coastalLighthouse: {
     x: -21.5,
     z: 35.2,
-    halfW: 1.65,
-    halfD: 1.65,
+    halfW: 1.9,
+    halfD: 1.9,
     rotationY: -0.12,
   } as RectFootprint,
 
@@ -101,29 +103,29 @@ export const VILLAGE_LAYOUT = {
     {
       id: 'north_residence',
       modelPath: '/assets/building1/build01.glb',
-      targetMaxDimension: 4.8,
+      targetMaxDimension: BUILDING_TARGET_MAX_DIM.northResidence,
       footprint: { x: 0.8, z: -8.5, halfW: 2.15, halfD: 1.85, rotationY: 0.12 },
       approach: { x: 0.8, z: -6.55 },
     },
     {
       id: 'east_forge',
       modelPath: '/assets/forge/forge.glb',
-      targetMaxDimension: 4.7,
+      targetMaxDimension: BUILDING_TARGET_MAX_DIM.eastForge,
       footprint: { x: 7.1, z: -2.8, halfW: 2.05, halfD: 2.0, rotationY: 0.24 },
       approach: { x: 7.1, z: -0.55 },
     },
     {
       id: 'east_soul_trainer',
       modelPath: '/assets/soultrainer/soultrainer.glb',
-      targetMaxDimension: 4.6,
+      targetMaxDimension: BUILDING_TARGET_MAX_DIM.eastSoulTrainer,
       footprint: { x: 7.1, z: 2.2, halfW: 2.05, halfD: 2.0, rotationY: -0.12 },
       approach: { x: 7.1, z: -0.1 },
     },
     {
       id: 'south_lantern',
       modelPath: '/assets/farol/farol.glb',
-      targetMaxDimension: 4.2,
-      footprint: { x: 4.4, z: 7.3, halfW: 1.4, halfD: 1.35, rotationY: 0.35 },
+      targetMaxDimension: BUILDING_TARGET_MAX_DIM.southLantern,
+      footprint: { x: 4.4, z: 7.3, halfW: 1.05, halfD: 0.9, rotationY: 0.35 },
       approach: { x: 4.4, z: 5.8 },
     },
   ] satisfies readonly VillageBuilding[],

@@ -45,19 +45,19 @@ export function evaluateTimeOfDay(hours: number, out: TimeOfDayLighting): TimeOf
   const dayAmount = Math.min(dawn, dusk);
   const nightFactor = 1 - dayAmount;
 
-  const morningMist = Math.exp(-Math.pow((h - 7.5) / 2.2, 2));
-  const goldenHour = Math.exp(-Math.pow((h - 17.0) / 1.9, 2));
+  const morningMist = Math.exp(-Math.pow((h - 7.3) / 2.0, 2));
+  const goldenHour = Math.exp(-Math.pow((h - 17.2) / 1.85, 2));
 
   if (nightFactor > 0.5) {
-    out.skyColor.copy(C_NIGHT_SKY).lerp(C_GOLDEN_SKY, (1 - nightFactor) * 0.6);
+    out.skyColor.copy(C_NIGHT_SKY).lerp(C_GOLDEN_SKY, (1 - nightFactor) * 0.72);
   } else if (morningMist > 0.35) {
     out.skyColor.copy(C_NOON_SKY).lerp(C_MORNING_SKY, morningMist);
   } else {
-    out.skyColor.copy(C_NOON_SKY).lerp(C_GOLDEN_SKY, goldenHour * 0.85);
+    out.skyColor.copy(C_NOON_SKY).lerp(C_GOLDEN_SKY, goldenHour * 0.9);
   }
 
   out.fogColor.copy(out.skyColor);
-  out.fogDensity = 0.009 + morningMist * 0.015 + nightFactor * 0.005;
+  out.fogDensity = 0.0085 + morningMist * 0.014 + nightFactor * 0.0055;
 
   const sunAngle = ((h - 6) / 12) * Math.PI;
   const sunHeight = Math.max(8, Math.sin(sunAngle) * 26);
@@ -65,12 +65,12 @@ export function evaluateTimeOfDay(hours: number, out: TimeOfDayLighting): TimeOf
   out.sunPosition.set(sunX, nightFactor > 0.7 ? 20 : sunHeight, 16);
 
   out.sunColor.copy(C_MORNING_SUN).lerp(C_GOLDEN_SUN, goldenHour).lerp(C_NIGHT_MOON, nightFactor);
-  out.sunIntensity = 0.52 * nightFactor + 2.15 * dayAmount;
+  out.sunIntensity = 0.58 * nightFactor + 2.25 * dayAmount;
 
   out.hemiSky.copy(C_HEMI_DAY_SKY).lerp(C_HEMI_NIGHT_SKY, nightFactor);
   out.hemiGround.copy(C_HEMI_DAY_GND).lerp(C_HEMI_NIGHT_GND, nightFactor);
-  out.hemiIntensity = 0.68 * nightFactor + 1.18 * dayAmount;
-  out.warmGrading = Math.min(1, 0.45 + goldenHour * 0.55);
+  out.hemiIntensity = 0.64 * nightFactor + 1.15 * dayAmount;
+  out.warmGrading = Math.min(1, 0.5 + goldenHour * 0.5);
 
   return out;
 }
