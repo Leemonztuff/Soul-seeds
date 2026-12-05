@@ -39,11 +39,14 @@ export function createCombatUI(callbacks: CombatUiCallbacks): CombatUiController
     if (!cs) return;
 
     const root = el('div', 'absolute inset-0 z-30 flex flex-col justify-between p-2 md:p-4 pointer-events-none text-xs font-bold');
+    root.dataset.ui = 'combat-overlay';
 
     // TOP STRIP: Turn Queue + Encounter Title + Battle Log
     const topZone = el('div', 'flex flex-col md:flex-row md:items-start justify-between gap-2.5 w-full');
+    topZone.dataset.ui = 'combat-top';
 
     const queueBox = el('div', 'pixel-panel px-3 py-2 flex flex-col gap-1.5 pointer-events-auto max-w-full md:max-w-[62%] bg-[var(--c0)] border-2 border-[var(--c1)] shadow-lg');
+    queueBox.dataset.ui = 'turn-queue';
     const qHead = el('div', 'flex items-center justify-between gap-3 text-xs');
     const active = getActiveUnit(cs);
     qHead.append(
@@ -81,6 +84,7 @@ export function createCombatUI(callbacks: CombatUiCallbacks): CombatUiController
 
     // Inspected Unit + Compact Log (Top-Right)
     const rightInfo = el('div', 'flex flex-col gap-2 md:w-[320px] pointer-events-auto');
+    rightInfo.dataset.ui = 'combat-info';
     const inspected =
       cs.units.find((u) => u.unitId === state.inspectedUnitId && u.alive) ??
       active ??
@@ -111,6 +115,7 @@ export function createCombatUI(callbacks: CombatUiCallbacks): CombatUiController
     }
 
     const logBox = el('div', 'pixel-panel bg-[var(--c0)] text-[var(--c4)] border-2 border-[var(--c1)] px-3 py-2 max-h-[84px] overflow-y-auto text-[10px] leading-relaxed flex flex-col gap-1 shadow-md');
+    logBox.dataset.ui = 'combat-log';
     for (const line of cs.log.slice(-3)) {
       logBox.appendChild(el('div', 'border-b border-[var(--c30)] pb-0.5 last:border-0', line));
     }
@@ -121,6 +126,7 @@ export function createCombatUI(callbacks: CombatUiCallbacks): CombatUiController
     // VICTORY / DEFEAT OVERLAY
     if (cs.isOver) {
       const overlay = el('div', 'pointer-events-auto flex items-center justify-center my-auto inset-0 absolute bg-black/50 z-40');
+      overlay.dataset.ui = 'combat-result';
       const modal = el('div', 'pixel-panel w-full max-w-[420px] p-5 flex flex-col gap-3 text-center bg-[var(--c0)] border-4 border-[var(--c1)] shadow-2xl');
       const win = cs.winner === 'player';
       modal.append(
@@ -181,6 +187,7 @@ export function createCombatUI(callbacks: CombatUiCallbacks): CombatUiController
 
     // BOTTOM BAR: Contextual Mode Drawers + Summoner Commands
     const bottomZone = el('div', 'flex flex-col gap-2 items-center w-full pointer-events-none');
+    bottomZone.dataset.ui = 'combat-controls';
     const isSummonerTurn = Boolean(active && active.isSummoner);
 
     if (isSummonerTurn && active) {
@@ -392,6 +399,7 @@ export function createCombatUI(callbacks: CombatUiCallbacks): CombatUiController
 
     // Main Command Bar (Ornate PS1 JRPG Tray)
     const cmdBar = el('div', 'pointer-events-auto pixel-panel px-4 py-2.5 flex flex-wrap items-center justify-center gap-2 max-w-full bg-[var(--c0)] border-4 border-[var(--c1)] shadow-2xl');
+    cmdBar.dataset.ui = 'command-bar';
     if (!isSummonerTurn) {
       cmdBar.appendChild(
         el('span', 'px-4 py-1.5 text-xs font-bold text-[var(--c24)] tracking-wide animate-pulse', `⏳ Turno de IA: ${active?.name ?? 'criatura'}...`),
@@ -442,15 +450,17 @@ export function createCombatUI(callbacks: CombatUiCallbacks): CombatUiController
           ordersDrawerOpen = false;
           callbacks.onSetMode(state.combatUiMode === 'recover' ? 'idle' : 'recover');
         }),
-        createBtn(
-          'Finalizar Turno',
-          'px-4 py-2 bg-[var(--c43)] border-2 border-[var(--c1)] text-[var(--c4)] text-xs font-bold cursor-pointer hover:scale-105 transition-transform shadow-md',
-          () => {
-            ordersDrawerOpen = false;
-            callbacks.onEndTurn();
-          },
-        ),
       );
+      const finishTurnBtn = createBtn(
+        'Finalizar Turno',
+        'px-4 py-2 bg-[var(--c43)] border-2 border-[var(--c1)] text-[var(--c4)] text-xs font-bold cursor-pointer hover:scale-105 transition-transform shadow-md',
+        () => {
+          ordersDrawerOpen = false;
+          callbacks.onEndTurn();
+        },
+      );
+      finishTurnBtn.dataset.ui = 'finish-turn';
+      cmdBar.appendChild(finishTurnBtn);
     }
 
     if (isSummonerTurn) {

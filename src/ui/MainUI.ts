@@ -70,6 +70,8 @@ export function createMainUI(
   let hasSaveFlag = hasInitialSave;
 
   const root = el('div', 'absolute inset-0 pointer-events-none z-20 flex flex-col justify-between');
+  root.classList.add('ms-ui-layer');
+  root.dataset.ui = 'layer';
   frameEl.appendChild(root);
 
   // Touch rotation circles
@@ -107,6 +109,7 @@ export function createMainUI(
     'div',
     'absolute inset-0 z-40 flex flex-col items-center justify-center p-6 pointer-events-auto hidden',
   );
+  titleEl.dataset.ui = 'title-screen';
   const titleCard = el('div', 'flex flex-col items-center gap-4');
   const logoWrap = el('div', 'flex flex-col items-center gap-1.5');
   logoWrap.innerHTML = `${createMonsterSeedLogoSvg(false)}`;
@@ -139,13 +142,16 @@ export function createMainUI(
 
   // 3. Overworld HUD
   const hudWrap = el('div', 'relative w-full h-full flex flex-col justify-between p-2.5 md:p-3 pointer-events-none hidden');
+  hudWrap.dataset.ui = 'world-hud';
   root.appendChild(hudWrap);
 
   const topRow = el('div', 'flex justify-between items-start gap-2 w-full');
+  topRow.dataset.ui = 'world-top';
   hudWrap.appendChild(topRow);
 
   // Top-Left Summoner & Zone summary
   const topLeft = el('div', 'flex flex-col gap-1 items-start pointer-events-auto');
+  topLeft.dataset.ui = 'world-status';
   const zonePill = el('div', 'hud-pill px-2.5 py-0.5 text-xs font-bold text-[var(--c15)]');
   const statsPill = el('div', 'hud-pill px-2.5 py-1 flex flex-col gap-1 min-w-[168px]');
   const statsHeader = el('div', 'flex items-center justify-between text-[11px] font-bold gap-2');
@@ -166,6 +172,7 @@ export function createMainUI(
 
   // Top-Right quick system actions
   const topRight = el('div', 'flex items-center gap-1.5 pointer-events-auto');
+  topRight.dataset.ui = 'world-tools';
   const questsBtn = createBtn(
     'Encargos',
     'hud-pill px-2.5 py-1 text-xs font-bold cursor-pointer',
@@ -193,6 +200,7 @@ export function createMainUI(
 
   // Center Dialogue Toast + Contextual POI Card
   const midZone = el('div', 'flex flex-col items-center justify-end gap-2 my-auto pointer-events-none');
+  midZone.dataset.ui = 'world-center';
   const dialogueBox = el(
     'div',
     'bg-[var(--c0)] text-[var(--c4)] border-2 border-[var(--c4)] px-3 py-1.5 text-xs font-bold max-w-[360px] text-center hidden',
@@ -206,8 +214,11 @@ export function createMainUI(
 
   // Bottom Row: Active Squad Strip + Action Buttons
   const bottomRow = el('div', 'flex items-end justify-between gap-2 w-full');
+  bottomRow.dataset.ui = 'world-bottom';
   const squadStrip = el('div', 'pointer-events-auto hud-pill px-2 py-1 flex items-center gap-1.5 max-w-[60%] overflow-x-auto');
+  squadStrip.dataset.ui = 'world-squad';
   const actionButtons = el('div', 'pointer-events-auto flex flex-wrap justify-end gap-1.5');
+  actionButtons.dataset.ui = 'world-actions';
   actionButtons.append(
     createBtn(
       'Monstruos',
@@ -238,10 +249,12 @@ export function createMainUI(
     'div',
     'absolute inset-0 z-40 flex items-center justify-center p-2 md:p-4 pointer-events-none hidden',
   );
+  modalBackdrop.dataset.ui = 'modal-backdrop';
   root.appendChild(modalBackdrop);
 
   // 5. Combat UI Layer
   const combatHost = el('div', 'absolute inset-0 z-30 pointer-events-none hidden');
+  combatHost.dataset.ui = 'combat-host';
   root.appendChild(combatHost);
 
   // Sub-controllers
@@ -471,6 +484,7 @@ export function createMainUI(
           modalBackdrop.className =
             'absolute inset-0 z-40 flex items-end justify-end md:items-stretch p-2 md:p-4 pointer-events-none';
           const dock = el('div', 'w-full h-[58%] md:h-full md:w-[430px] pointer-events-none');
+          dock.dataset.ui = 'incubator-dock';
           modalBackdrop.innerHTML = '';
           modalBackdrop.appendChild(dock);
           incubatorUi.mount(dock, state);

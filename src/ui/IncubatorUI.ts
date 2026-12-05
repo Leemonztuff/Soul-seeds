@@ -83,6 +83,7 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
       'div',
       'pixel-panel w-full h-full flex flex-col gap-2.5 p-3 overflow-hidden text-xs font-bold pointer-events-auto',
     );
+    wrap.dataset.ui = 'incubator-panel';
 
     // Header
     const header = el('div', 'flex items-center justify-between border-b border-[var(--c16)] pb-2 shrink-0');
@@ -105,6 +106,7 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
     wrap.appendChild(header);
 
     const body = el('div', 'flex-1 overflow-y-auto flex flex-col gap-2.5 pr-1');
+    body.dataset.ui = 'incubator-scroll';
     wrap.appendChild(body);
 
     if (phase === 'incubating' || phase === 'hatching') {
@@ -281,6 +283,7 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
     const seedSec = el('div', 'flex flex-col gap-1');
     seedSec.appendChild(el('div', 'text-[11px] uppercase tracking-wide text-[var(--c16)]', '1. Elige una semilla'));
     const seedGrid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-1.5');
+    seedGrid.dataset.ui = 'seed-grid';
     for (const seed of ownedSeeds) {
       const qty = state.seedsInventory[seed.id] ?? 0;
       const isSel = seed.id === selectedSeedId;
@@ -324,6 +327,7 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
     tempSec.appendChild(tempTop);
 
     const tempBtns = el('div', 'grid grid-cols-9 gap-1');
+    tempBtns.dataset.ui = 'temperature-row';
     for (let t = MIN_TEMPERATURE; t <= MAX_TEMPERATURE; t++) {
       const active = t === temperature;
       const compat = curSeed?.compatibleTemps.includes(t);
@@ -357,6 +361,7 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
       solSec.appendChild(el('div', 'text-[11px] text-[var(--c16)] bg-[var(--c55)] p-2 border border-[var(--c16)]', 'Sin soluciones en inventario (opcional).'));
     } else {
       const solGrid = el('div', 'grid grid-cols-2 gap-1');
+      solGrid.dataset.ui = 'solution-grid';
       for (const sol of ownedSols) {
         const ownedQty = state.solutionsInventory[sol.id] ?? 0;
         const usedQty = selectedSolutions.filter((x) => x === sol.id).length;
@@ -426,6 +431,7 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
       };
 
       const statsCompare = el('div', 'grid grid-cols-4 gap-1 text-[10px] tabular-nums');
+      statsCompare.dataset.ui = 'incubation-preview-stats';
       statsCompare.innerHTML = `
         <div>PV: ${fmtDelta(preview.beforeStats.hp, preview.afterStats.hp)}</div>
         <div>ATQ: ${fmtDelta(preview.beforeStats.physicalAttack, preview.afterStats.physicalAttack)}</div>

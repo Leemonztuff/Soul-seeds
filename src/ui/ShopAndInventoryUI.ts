@@ -30,6 +30,7 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
       'div',
       'pixel-panel w-full max-w-[680px] max-h-[86vh] p-3 flex flex-col gap-2.5 text-xs font-bold overflow-hidden pointer-events-auto',
     );
+    panel.dataset.ui = 'shop-panel';
 
     const header = el('div', 'flex items-center justify-between border-b border-[var(--c16)] pb-2 shrink-0');
     const titleBox = el('div', 'flex flex-col');
@@ -97,6 +98,7 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
     panel.appendChild(topControls);
 
     const list = el('div', 'flex-1 min-h-0 overflow-y-auto flex flex-col gap-1.5 pr-1');
+    list.dataset.ui = 'shop-list';
     if (shopMode === 'buy') {
       const catalog = getShopCatalog().filter((e) => shopFilter === 'all' || e.category === shopFilter);
       for (const entry of catalog) {
@@ -179,6 +181,7 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
       'div',
       'pixel-panel w-full max-w-[620px] max-h-[86vh] p-3 flex flex-col gap-2.5 text-xs font-bold overflow-hidden pointer-events-auto',
     );
+    panel.dataset.ui = 'inventory-panel';
     const header = el('div', 'flex items-center justify-between border-b border-[var(--c16)] pb-2 shrink-0');
     header.append(
       el('h2', 'text-sm md:text-base font-bold text-[var(--c15)]', `Mochila del Invocador · Oro: ${state.coins}`),
@@ -213,6 +216,7 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
     panel.appendChild(tabs);
 
     const list = el('div', 'flex-1 min-h-0 overflow-y-auto flex flex-col gap-1.5 pr-1');
+    list.dataset.ui = 'inventory-list';
     if (invTab === 'items') {
       const targetRow = el('div', 'bg-[var(--c55)] border border-[var(--c16)] p-2 flex items-center gap-2');
       targetRow.appendChild(el('label', 'text-[11px]', 'Objetivo al usar:'));
@@ -306,6 +310,7 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
       'div',
       'pixel-panel w-full max-w-[560px] max-h-[85vh] p-3 flex flex-col gap-2.5 text-xs font-bold overflow-hidden pointer-events-auto',
     );
+    panel.dataset.ui = 'quests-panel';
     const header = el('div', 'flex items-center justify-between border-b border-[var(--c16)] pb-2');
     header.append(
       el('h2', 'text-sm md:text-base font-bold text-[var(--c15)]', 'Encargos y Zonas del Claro'),
@@ -341,6 +346,7 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
     panel.appendChild(zonesBox);
 
     const qList = el('div', 'flex-1 overflow-y-auto flex flex-col gap-1.5');
+    qList.dataset.ui = 'quest-list';
     for (const q of state.quests) {
       const card = el(
         'div',

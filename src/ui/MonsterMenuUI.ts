@@ -40,6 +40,7 @@ export function createMonsterMenuUI(callbacks: MonsterMenuCallbacks): MonsterMen
       'div',
       'pixel-panel w-full max-w-[760px] max-h-[88vh] p-3 flex flex-col gap-2.5 text-xs font-bold overflow-hidden pointer-events-auto',
     );
+    panel.dataset.ui = 'monster-panel';
 
     // Header
     const header = el('div', 'flex items-center justify-between border-b border-[var(--c16)] pb-2 shrink-0');
@@ -59,10 +60,12 @@ export function createMonsterMenuUI(callbacks: MonsterMenuCallbacks): MonsterMen
     panel.appendChild(header);
 
     const split = el('div', 'flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[220px_1fr] gap-2.5 overflow-hidden');
+    split.dataset.ui = 'monster-layout';
     panel.appendChild(split);
 
     // Left Roster Column
     const rosterCol = el('div', 'flex md:flex-col gap-1.5 overflow-x-auto md:overflow-y-auto pb-1 md:pr-1 shrink-0');
+    rosterCol.dataset.ui = 'monster-roster';
     for (const m of state.monsters) {
       const isSel = m.id === selectedId;
       const elMeta = getElementMeta(m.element);
@@ -95,6 +98,7 @@ export function createMonsterMenuUI(callbacks: MonsterMenuCallbacks): MonsterMen
 
     // Right Detail Column
     const detailCol = el('div', 'flex-1 min-h-0 flex flex-col gap-2 overflow-hidden');
+    detailCol.dataset.ui = 'monster-details';
     const selected = state.monsters.find((m) => m.id === selectedId);
     if (!selected) {
       detailCol.appendChild(el('div', 'p-4 text-center text-[var(--c16)]', 'No hay criaturas en el plantel.'));
@@ -161,6 +165,7 @@ export function createMonsterMenuUI(callbacks: MonsterMenuCallbacks): MonsterMen
 
       // 8 Stats
       const statGrid = el('div', 'bg-[var(--c0)] text-[var(--c4)] border-2 border-[var(--c1)] p-2 grid grid-cols-4 gap-1.5 text-[11px] tabular-nums');
+      statGrid.dataset.ui = 'monster-stat-grid';
       statGrid.innerHTML = `
         <div>PV: ${selected.hp}/${selected.maxHp}</div>
         <div>PM: ${selected.mp}/${selected.maxMp}</div>
