@@ -1,0 +1,98 @@
+[
+  {
+    "id": "sol_vital",
+    "name": "Esencia Vital",
+    "category": "fuerza_vital",
+    "categoryLabel": "Fuerza vital",
+    "description": "Fortalece los puntos de vida (PV) máximos de la criatura nacida.",
+    "colorIndex": 26,
+    "statModifiers": { "hp": 14, "physicalAttack": 0, "physicalDefense": 2, "mentalDefense": 0, "agility": 0, "actionPower": 0, "elementalPower": 0 },
+    "behaviorModifiers": { "willToFight": 4, "summonSpeed": 0, "obedience": 0, "aggressiveness": 0, "defensiveness": 4 },
+    "buyPrice": 20,
+    "sellPrice": 10
+  },
+  {
+    "id": "sol_mental",
+    "name": "Tónico Psíquico",
+    "category": "poder_mental",
+    "categoryLabel": "Poder mental",
+    "description": "Amplía la reserva mental (PM) y la resistencia a conjuros.",
+    "colorIndex": 25,
+    "statModifiers": { "hp": 2, "physicalAttack": 0, "physicalDefense": 0, "mentalDefense": 5, "agility": 0, "actionPower": 2, "elementalPower": 4 },
+    "behaviorModifiers": { "willToFight": 5, "summonSpeed": 0, "obedience": 6, "aggressiveness": -2, "defensiveness": 3 },
+    "buyPrice": 22,
+    "sellPrice": 11
+  },
+  {
+    "id": "sol_atk_fis",
+    "name": "Suero Férreo",
+    "category": "ataque_fisico",
+    "categoryLabel": "Ataque físico",
+    "description": "Aumenta la fuerza muscular y el daño cuerpo a cuerpo.",
+    "colorIndex": 24,
+    "statModifiers": { "hp": 4, "physicalAttack": 6, "physicalDefense": 0, "mentalDefense": 0, "agility": 1, "actionPower": 0, "elementalPower": 0 },
+    "behaviorModifiers": { "willToFight": 5, "summonSpeed": 2, "obedience": -3, "aggressiveness": 10, "defensiveness": -4 },
+    "buyPrice": 24,
+    "sellPrice": 12
+  },
+  {
+    "id": "sol_def_fis",
+    "name": "Extracto Pétreo",
+    "category": "defensa_fisica",
+    "categoryLabel": "Defensa física",
+    "description": "Endurece la coraza externa frente a golpes físicos.",
+    "colorIndex": 12,
+    "statModifiers": { "hp": 6, "physicalAttack": 0, "physicalDefense": 6, "mentalDefense": 1, "agility": -1, "actionPower": 0, "elementalPower": 0 },
+    "behaviorModifiers": { "willToFight": 2, "summonSpeed": -2, "obedience": 4, "aggressiveness": -3, "defensiveness": 10 },
+    "buyPrice": 22,
+    "sellPrice": 11
+  },
+  {
+    "id": "sol_def_men",
+    "name": "Rocío Astral",
+    "category": "defensa_mental",
+    "categoryLabel": "Defensa mental",
+    "description": "Crea un velo protector contra ataques mágicos y estados.",
+    "colorIndex": 24,
+    "statModifiers": { "hp": 4, "physicalAttack": 0, "physicalDefense": 1, "mentalDefense": 6, "agility": 1, "actionPower": 1, "elementalPower": 2 },
+    "behaviorModifiers": { "willToFight": 3, "summonSpeed": 2, "obedience": 5, "aggressiveness": 0, "defensiveness": 6 },
+    "buyPrice": 22,
+    "sellPrice": 11
+  },
+  {
+    "id": "sol_agilidad",
+    "name": "Éter Veloz",
+    "category": "agilidad",
+    "categoryLabel": "Agilidad",
+    "description": "Acelera los reflejos en el orden de turno y la invocación.",
+    "colorIndex": 58,
+    "statModifiers": { "hp": 0, "physicalAttack": 2, "physicalDefense": 0, "mentalDefense": 0, "agility": 7, "actionPower": 2, "elementalPower": 0 },
+    "behaviorModifiers": { "willToFight": 2, "summonSpeed": 12, "obedience": 0, "aggressiveness": 4, "defensiveness": -2 },
+    "buyPrice": 25,
+    "sellPrice": 12
+  },
+  {
+    "id": "sol_actuacion",
+    "name": "Néctar de Mando",
+    "category": "poder_actuacion",
+    "categoryLabel": "Poder de actuación",
+    "description": "Refuerza el poder de actuación, la obediencia y la voluntad en batalla.",
+    "colorIndex": 3,
+    "statModifiers": { "hp": 4, "physicalAttack": 1, "physicalDefense": 1, "mentalDefense": 2, "agility": 2, "actionPower": 7, "elementalPower": 1 },
+    "behaviorModifiers": { "willToFight": 10, "summonSpeed": 5, "obedience": 12, "aggressiveness": 0, "defensiveness": 2 },
+    "buyPrice": 28,
+    "sellPrice": 14
+  },
+  {
+    "id": "sol_elemental",
+    "name": "Catalizador Elemental",
+    "category": "poder_elemental",
+    "categoryLabel": "Poder elemental",
+    "description": "Despierta el poder elemental y la potencia de habilidades mágicas.",
+    "colorIndex": 25,
+    "statModifiers": { "hp": 2, "physicalAttack": 0, "physicalDefense": 0, "mentalDefense": 3, "agility": 1, "actionPower": 2, "elementalPower": 7 },
+    "behaviorModifiers": { "willToFight": 4, "summonSpeed": 3, "obedience": 2, "aggressiveness": 5, "defensiveness": 0 },
+    "buyPrice": 26,
+    "sellPrice": 13
+  }
+]

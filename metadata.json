@@ -1,0 +1,8 @@
+{
+  "name": "Monster seed reborn",
+  "description": "Un survival/crafting acogedor en 3D con estilo pixel art, cámara aérea giratoria, ambientado en un claro de bosque otoñal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

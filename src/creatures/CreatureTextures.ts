@@ -1,0 +1,151 @@
+import * as THREE from 'three';
+import { paletteColor } from '../core/palette';
+import type { CreatureRigId } from './types';
+
+const textureCache = new Map<string, THREE.CanvasTexture>();
+
+function hash2d(x: number, y: number, seed: number): number {
+  let h = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0;
+  h = ((h ^ (h >> 13)) * 1274126177) | 0;
+  return ((h ^ (h >> 16)) >>> 0) / 4294967295;
+}
+
+function fillPixel(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  paletteIdx: number,
+): void {
+  const c = paletteColor(paletteIdx);
+  ctx.fillStyle = c.hex;
+  ctx.fillRect(x, y, 1, 1);
+}
+
+/**
+ * Generates and caches crisp 32x32 pixel-art procedural textures strictly using PALETTE_64.
+ * Returns null safely in headless Node.js test environments where DOM canvas is unavailable.
+ */
+export function getCreatureSkinTexture(
+  rigId: CreatureRigId,
+  paletteColors: readonly [number, number, number],
+  layer: 'primary' | 'secondary' = 'primary',
+): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+
+  const key = `${rigId}_${layer}_${paletteColors[0]}_${paletteColors[1]}_${paletteColors[2]}`;
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+
+  const size = 32;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const [cPrimary, cSecondary, cAccent] = paletteColors;
+  const baseIdx = layer === 'primary' ? cPrimary : cSecondary;
+  const trimIdx = layer === 'primary' ? cSecondary : cAccent;
+  const hiIdx = cAccent;
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const n = hash2d(x, y, rigId.length * 31 + (layer === 'primary' ? 7 : 19));
+      let chosen = baseIdx;
+
+      if (rigId === 'emberling') {
+        // Warm molten ember hide with subtle diagonal crack veins and bright sparks
+        const vein = Math.abs(((x + y * 2) % 11) - 5);
+        if (vein === 0 && n > 0.52) {
+          chosen = hiIdx;
+        } else if ((x + y) % 4 === 0 && n > 0.62) {
+          chosen = trimIdx;
+        } else if (n > 0.93) {
+          chosen = hiIdx;
+        }
+      } else if (rigId === 'mossback') {
+        // Bark vertical grain + organic mossy lichen flecks
+        const grain = (x + Math.floor(Math.sin(y * 0.45) * 1.5)) % 5;
+        if (grain === 0 && n > 0.35) {
+          chosen = trimIdx;
+        } else if (layer === 'secondary' && ((x >> 1) + (y >> 1)) % 3 === 0 && n > 0.48) {
+          chosen = hiIdx;
+        } else if (n > 0.84) {
+          chosen = hiIdx;
+        }
+      } else if (rigId === 'aquafin') {
+        // Overlapping stylized diamond fish scales
+        const row = y >> 2;
+        const sx = (x + (row & 1) * 3) % 6;
+        const sy = y % 4;
+        const edge = sx === 0 || sy === 3 || (sx === 5 && sy >= 2);
+        if (edge) {
+          chosen = trimIdx;
+        } else if (sx === 2 && sy === 1 && n > 0.35) {
+          chosen = hiIdx;
+        }
+      } else if (rigId === 'stoneclaw') {
+        // Faceted granite / mineral plates with fracture seams and crystal flecks
+        const cellX = x % 8;
+        const cellY = (y + ((x >> 3) & 1) * 4) % 8;
+        if (cellX === 0 || cellY === 0) {
+          chosen = trimIdx;
+        } else if (cellX === 1 && cellY === 1) {
+          chosen = hiIdx;
+        } else if (n > 0.88) {
+          chosen = hiIdx;
+        } else if (n < 0.16) {
+          chosen = trimIdx;
+        }
+      } else if (rigId === 'wispkin') {
+        // Mystic woven cloak with horizontal glowing rune stitch band
+        const isBand = y >= 24 && y <= 27;
+        if (isBand && (x % 4 === 1 || (x % 4 === 2 && y === 25))) {
+          chosen = hiIdx;
+        } else if ((x + y) % 6 === 0 && n > 0.5) {
+          chosen = trimIdx;
+        } else if (n > 0.94) {
+          chosen = hiIdx;
+        }
+      } else if (rigId === 'thornbeast') {
+        // Bristled fur + aggressive diagonal tiger/bramble striping
+        const stripe = (x * 2 + y) % 9;
+        if (stripe <= 1 && n > 0.25) {
+          chosen = trimIdx;
+        } else if (stripe === 2 && n > 0.78) {
+          chosen = hiIdx;
+        } else if (y % 2 === 0 && n > 0.72) {
+          chosen = trimIdx;
+        }
+      } else {
+        // Summoner woven cloth with subtle gold trim band
+        if (y >= 26 && y <= 28) {
+          chosen = hiIdx;
+        } else if ((x + y) % 4 === 0 && n > 0.65) {
+          chosen = trimIdx;
+        }
+      }
+
+      fillPixel(ctx, x, y, chosen);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export function disposeCreatureTextureCache(): void {
+  for (const tex of textureCache.values()) {
+    tex.dispose();
+  }
+  textureCache.clear();
+}

@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root {
+  --font-pixel: "Pixelify Sans", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--c10);
+  font-family: var(--font-pixel);
+  color: var(--c16);
+  touch-action: none;
+}
+
+.fawndell-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--c0);
+}
+
+.fawndell-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--c34);
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.hud-pill {
+  background-color: transparent;
+  color: var(--c15);
+  border: 4px solid transparent;
+  border-image-source: var(--fd-pill-9);
+  border-image-slice: 8 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+}
+
+.hud-circle-btn {
+  background-color: transparent;
+  color: var(--c15);
+  border: 2px solid transparent;
+  border-image-source: var(--fd-circle-9);
+  border-image-slice: 10 fill;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+
+.hud-circle-btn--active {
+  border-image-source: var(--fd-circle-active-9);
+  color: var(--c4);
+}
+
+.hud-circle-btn:active {
+  transform: translateY(1px);
+}
+
+.pixel-panel {
+  background-color: transparent;
+  color: var(--c15);
+  border: 6px solid transparent;
+  border-image-source: var(--fd-panel-9);
+  border-image-slice: 8 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  image-rendering: pixelated;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="range"].fawndell-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background: var(--c55);
+  border: 1px solid var(--c16);
+  outline: none;
+}
+
+input[type="range"].fawndell-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  background: var(--c24);
+  border: 1px solid var(--c1);
+  cursor: pointer;
+}
