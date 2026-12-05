@@ -73,6 +73,7 @@ import { createRenderPipeline, type RenderPipelineConfig } from '../render/pipel
 import { configurePixelSunLight, createToonMaterialFactory } from '../render/toon';
 import { createWaterRig } from '../render/water';
 import { createMainUI } from '../ui/MainUI';
+import { DEFAULT_DEV_TOOLS_SETTINGS, type DevToolsSettings } from '../ui/DevToolsUI';
 
 interface PickupNode {
   data: WorldGatherPickup;
@@ -147,11 +148,39 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
   const genTex = generateAllTextures(state.seed);
   const toonMatFactory = createToonMaterialFactory(genTex.toonGradient);
   const pipeline = createRenderPipeline(canvasMount);
+  let developerSettings: DevToolsSettings = { ...DEFAULT_DEV_TOOLS_SETTINGS };
+  const getPipelineConfig = (): RenderPipelineConfig => {
+    const qualityConfig = qualityToPipelineConfig(state.qualityLevel);
+    return {
+      ...qualityConfig,
+      halfWorldResolution: developerSettings.halfWorldResolution ?? qualityConfig.halfWorldResolution,
+      enableSunShadows: developerSettings.enableSunShadows ?? qualityConfig.enableSunShadows,
+      enableWaterReflection: developerSettings.enableWaterReflection ?? qualityConfig.enableWaterReflection,
+      enablePostProcess: developerSettings.enablePostProcess ?? qualityConfig.enablePostProcess,
+    };
+  };
+  const resizePipeline = () => {
+    pipeline.resize(
+      canvasMount.clientWidth,
+      canvasMount.clientHeight,
+      getPipelineConfig().halfWorldResolution,
+    );
+  };
 
   const getAspect = () => (canvasMount.clientWidth || 800) / Math.max(1, canvasMount.clientHeight || 600);
+  const cameraRig = createCameraRig(getAspect());
 
   // Separate 3D Scenes rendered through the single WebGL pipeline
   const worldScene = new THREE.Scene();
+  const devAxes = new THREE.AxesHelper(5);
+  devAxes.visible = false;
+  const devGrid = new THREE.GridHelper(40, 40, 0x7d8f8c, 0x667572);
+  devGrid.position.y = 0.035;
+  devGrid.visible = false;
+  const devGridMaterial = devGrid.material as THREE.Material;
+  devGridMaterial.transparent = true;
+  devGridMaterial.opacity = 0.35;
+  worldScene.add(devAxes, devGrid);
   const incubatorStage = createIncubatorStage3D(genTex, toonMatFactory, getAspect());
   const combatScene = createCombatScene3D(genTex, getAspect());
 
@@ -347,7 +376,7 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
       if (!saved) return;
       state = hydrateStateFromSaveData(saved);
       setSoundEnabled(state.soundEnabled);
-      pipeline.resize(canvasMount.clientWidth, canvasMount.clientHeight, state.qualityLevel === 'low');
+      resizePipeline();
       playerPos.set(state.playerPos.x, terrain.getHeight(state.playerPos.x, state.playerPos.z), state.playerPos.z);
       playerTarget.copy(playerPos);
       resetPickups();
@@ -377,7 +406,7 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
       if (!saved) return;
       state = hydrateStateFromSaveData(saved);
       setSoundEnabled(state.soundEnabled);
-      pipeline.resize(canvasMount.clientWidth, canvasMount.clientHeight, state.qualityLevel === 'low');
+      resizePipeline();
       playerPos.set(state.playerPos.x, terrain.getHeight(state.playerPos.x, state.playerPos.z), state.playerPos.z);
       playerTarget.copy(playerPos);
       resetPickups();
@@ -412,7 +441,7 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
     onSetQuality: (q) => {
       playSfx('click');
       state = { ...state, qualityLevel: q };
-      pipeline.resize(canvasMount.clientWidth, canvasMount.clientHeight, q === 'low');
+      resizePipeline();
       ui.sync(state, true);
     },
     onToggleSound: () => {
@@ -421,6 +450,35 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
       state = { ...state, soundEnabled: next };
       if (next) playSfx('click');
       ui.sync(state, true);
+    },
+    getDevToolsSettings: () => {
+      const pipelineConfig = getPipelineConfig();
+      return {
+        ...developerSettings,
+        enableSunShadows: pipelineConfig.enableSunShadows,
+        enableWaterReflection: pipelineConfig.enableWaterReflection,
+        enablePostProcess: pipelineConfig.enablePostProcess,
+        halfWorldResolution: pipelineConfig.halfWorldResolution,
+        cameraPitch: cameraRig.pitchDeg,
+        cameraZoom: cameraRig.targetDistance,
+        cameraYaw: THREE.MathUtils.radToDeg(cameraRig.targetYaw),
+      };
+    },
+    onDevToolsChange: (patch) => {
+      developerSettings = { ...developerSettings, ...patch };
+      if (patch.cameraPitch !== undefined) cameraRig.pitchDeg = patch.cameraPitch;
+      if (patch.cameraZoom !== undefined) cameraRig.targetDistance = patch.cameraZoom;
+      if (patch.cameraYaw !== undefined) cameraRig.targetYaw = THREE.MathUtils.degToRad(patch.cameraYaw);
+      pipeline.post.setDitherStrength(developerSettings.ditherStrength);
+      if (patch.halfWorldResolution !== undefined) resizePipeline();
+    },
+    onDevToolsReset: () => {
+      developerSettings = { ...DEFAULT_DEV_TOOLS_SETTINGS };
+      cameraRig.pitchDeg = DEFAULT_DEV_TOOLS_SETTINGS.cameraPitch;
+      cameraRig.targetDistance = DEFAULT_DEV_TOOLS_SETTINGS.cameraZoom;
+      cameraRig.targetYaw = THREE.MathUtils.degToRad(DEFAULT_DEV_TOOLS_SETTINGS.cameraYaw);
+      pipeline.post.setDitherStrength(DEFAULT_DEV_TOOLS_SETTINGS.ditherStrength);
+      resizePipeline();
     },
     onInteractPoi: () => {
       const poi = state.nearbyPoi;
@@ -842,7 +900,6 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
     interactProxies.push(p);
   }
 
-  const cameraRig = createCameraRig(getAspect());
   const input = createInputHub(canvasMount);
 
   ui.setLoadingProgress(100, 'Listo');
@@ -858,7 +915,7 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
   ui.sync(state, true);
 
   const ro = new ResizeObserver(() => {
-    pipeline.resize(canvasMount.clientWidth, canvasMount.clientHeight, state.qualityLevel === 'low');
+    resizePipeline();
   });
   ro.observe(canvasMount);
 
@@ -928,7 +985,7 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
 
   const renderOnce = (dt: number) => {
     const aspect = getAspect();
-    const pipeCfg = qualityToPipelineConfig(state.qualityLevel);
+    const pipeCfg = getPipelineConfig();
 
     if (state.screen === 'combat' && state.combatState) {
       combatScene.syncState(state.combatState, state.combatUiMode, elapsedSec, state.combatCursor, dt);
@@ -1095,10 +1152,14 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
 
     incubatorMachine.glassMat.emissiveIntensity = 0.4 + Math.sin(elapsedSec * 3) * 0.15;
 
-    evaluateTimeOfDay(state.timeHours, _lighting);
+    evaluateTimeOfDay(developerSettings.lockTime ? developerSettings.timeOfDay : state.timeHours, _lighting);
+    _lighting.sunIntensity *= developerSettings.sunIntensity;
+    _lighting.hemiIntensity *= developerSettings.hemiIntensity;
+    _lighting.fogDensity *= developerSettings.fogDensity;
     (worldScene.background as THREE.Color).copy(_lighting.skyColor);
     fog.color.copy(_lighting.fogColor);
     fog.density = _lighting.fogDensity;
+    worldScene.fog = developerSettings.showFog ? fog : null;
 
     sunLight.color.copy(_lighting.sunColor);
     sunLight.intensity = _lighting.sunIntensity;
@@ -1109,11 +1170,23 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
     hemiLight.intensity = _lighting.hemiIntensity;
 
     cabin.setNightEmissive(_lighting.nightFactor);
+    vegetation.group.visible = developerSettings.showVegetation;
     vegetation.windUniforms.uTime.value = elapsedSec;
-    vegetation.windUniforms.uGust.value = 0.85 + Math.sin(elapsedSec * 0.7) * 0.35;
-    water.update(elapsedSec, _lighting.nightFactor, _lighting.skyColor, pipeCfg.enableWaterReflection);
+    vegetation.windUniforms.uGust.value =
+      (0.85 + Math.sin(elapsedSec * 0.7) * 0.35) * developerSettings.windStrength;
+    water.group.visible = developerSettings.showWater;
+    water.update(
+      elapsedSec * developerSettings.waterSpeed,
+      _lighting.nightFactor,
+      _lighting.skyColor,
+      pipeCfg.enableWaterReflection && !pipeline.isSoftwareGl,
+    );
+    sky.group.visible = developerSettings.showSky;
     sky.update(elapsedSec, _lighting.nightFactor, playerPos.x, playerPos.z);
+    particles.group.visible = developerSettings.showParticles;
     particles.update(dt, elapsedSec, 0.75, _lighting.nightFactor);
+    devAxes.visible = developerSettings.showAxes;
+    devGrid.visible = developerSettings.showGrid;
 
     cameraRig.update(dt, playerPos, aspect, state.screen === 'title');
     pipeline.renderFrame(
@@ -1166,6 +1239,16 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
               ? 'title'
               : 'none';
     setMusicMode(desiredMusic);
+
+    if (input.justPressedDevTools) {
+      input.justPressedDevTools = false;
+      if (state.screen === 'playing' || state.screen === 'paused') {
+        const nextModal = state.activeModal === 'devtools' ? 'none' : 'devtools';
+        const nextScreen = state.screen === 'paused' && nextModal === 'none' ? 'playing' : state.screen;
+        state = { ...state, screen: nextScreen, activeModal: nextModal };
+        ui.sync(state, true);
+      }
+    }
 
     if (input.justPressedStart) {
       input.justPressedStart = false;
@@ -1496,6 +1579,17 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
     if (now - lastHudPush > 250 && (state.screen === 'playing' || state.screen === 'paused')) {
       lastHudPush = now;
       ui.sync(state);
+      if (state.activeModal === 'devtools') {
+        ui.updateDevToolsStats({
+          fps: state.fps,
+          frameMs: state.frameMs,
+          calls: pipeline.lastWorldCalls,
+          triangles: pipeline.lastWorldTriangles,
+          internalWidth: pipeline.internalWidth,
+          internalHeight: pipeline.internalHeight,
+          softwareGl: pipeline.isSoftwareGl,
+        });
+      }
     }
 
     if (pipeline.isSoftwareGl) {

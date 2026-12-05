@@ -13,6 +13,7 @@ export interface InputHub {
   touchCircles: [TouchCircleVisual, TouchCircleVisual];
   justPressedStart: boolean;
   justPressedPause: boolean;
+  justPressedDevTools: boolean;
   justPressedInteract: boolean;
   justPressedGridStep: { dx: number; dz: number } | null;
   updateMoveAxis: () => void;
@@ -37,6 +38,7 @@ export function createInputHub(canvasHost: HTMLElement): InputHub {
     touchCircles,
     justPressedStart: false,
     justPressedPause: false,
+    justPressedDevTools: false,
     justPressedInteract: false,
     justPressedGridStep: null,
     updateMoveAxis: () => {
@@ -85,6 +87,10 @@ export function createInputHub(canvasHost: HTMLElement): InputHub {
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (e.code === 'F3') {
+      e.preventDefault();
+      if (!e.repeat) hub.justPressedDevTools = true;
+    }
     if (e.code === 'Enter' || e.code === 'Space') {
       if (!e.repeat) hub.justPressedStart = true;
     }

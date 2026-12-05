@@ -29,6 +29,8 @@ Consulta la implementación existente antes de cambiar reglas. Mantén la lógic
 | Mundo, reglas y escenas | `src/game/`, `src/gen/`, `src/render/` |
 | Interfaz | `src/ui/` |
 
+Las herramientas temporales del motor se abren con **F3** o desde Pausa y Ajustes. Su interfaz vive en `src/ui/DevToolsUI.ts` y sus controles de render/cámara en `src/core/MonsterSeedApp.ts`; estos overrides no deben incorporarse al guardado de la partida.
+
 ## Procedimiento para cada tarea
 
 1. Identifica el comportamiento pedido y sigue su flujo desde la acción/UI hasta el sistema que modifica el estado.

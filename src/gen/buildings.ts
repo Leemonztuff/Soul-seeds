@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
+  buildBarrelRoofShell,
   buildClosedPrismXY,
   computeInstancedBounds,
   createBoxSolid,
@@ -24,21 +25,170 @@ export interface CabinRig {
   setNightEmissive: (nightFactor: number) => void;
 }
 
+function addProceduralCabin(
+  group: THREE.Group,
+  seed: number,
+  genTex: GeneratedTextures,
+  toonMatFactory: (params: THREE.MeshToonMaterialParameters) => THREE.MeshToonMaterial,
+  variant: CabinVariant,
+  windowMaterials: THREE.MeshStandardMaterial[],
+  lanternMaterials: THREE.MeshStandardMaterial[],
+  lanternLights: THREE.PointLight[],
+): void {
+  const rng = mulberry32(seed);
+  const stoneMat = toonMatFactory({ map: genTex.textures.stoneWall, gradientMap: genTex.toonGradient });
+  const wallMat = toonMatFactory({ map: genTex.textures.wood, gradientMap: genTex.toonGradient });
+  const roofTone = RAMPS.tejas[Math.floor(rng() * RAMPS.tejas.length)];
+  const roofMat = toonMatFactory({
+    map: genTex.textures.tiles,
+    color: paletteHex(roofTone),
+    gradientMap: genTex.toonGradient,
+  });
+  const trimMat = toonMatFactory({ map: genTex.textures.bark, gradientMap: genTex.toonGradient });
+
+  const boxAt = (w: number, h: number, d: number, x: number, y: number, z: number) => {
+    const geo = createBoxSolid(w, h, d, 2, false);
+    geo.translate(x, y, z);
+    return geo;
+  };
+  const addMesh = (name: string, geometry: THREE.BufferGeometry, material: THREE.Material) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = name;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+
+  const plinth = boxAt(3.9, 0.38, 3.5, 0, 0.19, 0);
+  const lowerStep = boxAt(4.15, 0.14, 3.75, 0, 0.07, 0);
+  addMesh('cabin_stone_plinth_steps', mergeCleanGeometries([plinth, lowerStep]), stoneMat);
+
+  const walls = boxAt(3.35, 2.45, 2.95, 0, 1.48, 0);
+  const gable = buildClosedPrismXY(
+    [[-1.675, 0], [1.675, 0], [0, 1.25]],
+    -1.475,
+    1.475,
+    2,
+  );
+  gable.translate(0, 2.705, 0);
+  addMesh('cabin_wood_walls_gables', mergeCleanGeometries([walls, gable]), wallMat);
+
+  let roof: THREE.BufferGeometry;
+  if (variant === 'barrel') {
+    roof = buildBarrelRoofShell(3.85, 1.82, 0.28, 12, 0.72, 2);
+    roof.translate(0, 2.72, 0);
+  } else if (variant === 'gable') {
+    roof = buildClosedPrismXY(
+      [[-2.0, 0], [0, 1.55], [2.0, 0]],
+      -1.85,
+      1.85,
+      2,
+    );
+    roof.translate(0, 2.78, 0);
+  } else {
+    const tower = boxAt(1.05, 1.15, 1.05, 0, 3.25, -0.2);
+    const towerRoof = buildClosedPrismXY(
+      [[-0.8, 0], [0, 0.72], [0.8, 0]],
+      -0.82,
+      0.82,
+      2,
+    );
+    towerRoof.translate(0, 3.82, -0.2);
+    const mainRoof = buildClosedPrismXY(
+      [[-2.0, 0], [0, 1.35], [2.0, 0]],
+      -1.82,
+      1.82,
+      2,
+    );
+    mainRoof.translate(0, 2.68, 0);
+    roof = mergeCleanGeometries([tower, towerRoof, mainRoof]);
+  }
+  addMesh('cabin_roof_tiles', roof, roofMat);
+
+  const trimParts = [
+    boxAt(0.82, 1.72, 0.16, 0, 0.98, 1.53),
+    boxAt(0.58, 0.78, 0.58, 1.02, 3.05, -0.72),
+    boxAt(0.82, 0.12, 0.68, 1.02, 3.94, -0.72),
+    boxAt(0.96, 0.14, 0.16, 0, 1.91, 1.57),
+  ];
+  addMesh('cabin_trim_chimney_dormer', mergeCleanGeometries(trimParts), trimMat);
+
+  const windowFrameParts: THREE.BufferGeometry[] = [];
+  const windowGlassParts: THREE.BufferGeometry[] = [];
+  for (const x of [-1.0, 1.0]) {
+    const y = 1.85;
+    const z = 1.5;
+    windowFrameParts.push(
+      boxAt(0.72, 0.1, 0.13, x, y - 0.43, z),
+      boxAt(0.72, 0.1, 0.13, x, y + 0.43, z),
+      boxAt(0.1, 0.76, 0.13, x - 0.31, y, z),
+      boxAt(0.1, 0.76, 0.13, x + 0.31, y, z),
+      boxAt(0.08, 0.66, 0.1, x, y, z + 0.04),
+      boxAt(0.62, 0.08, 0.1, x, y, z + 0.04),
+    );
+    windowGlassParts.push(boxAt(0.48, 0.56, 0.035, x, y, z + 0.05));
+  }
+  addMesh('cabin_window_frames', mergeCleanGeometries(windowFrameParts), trimMat);
+  const glassMaterial = new THREE.MeshStandardMaterial({
+    color: paletteHex(ROLES.uiBlue),
+    emissive: paletteHex(ROLES.uiGold),
+    emissiveIntensity: 0.08,
+    roughness: 0.28,
+    metalness: 0.05,
+  });
+  windowMaterials.push(glassMaterial);
+  addMesh('cabin_windows_glass', mergeCleanGeometries(windowGlassParts), glassMaterial);
+
+  const archParts = [
+    boxAt(0.16, 1.68, 0.24, -0.52, 0.88, 1.58),
+    boxAt(0.16, 1.68, 0.24, 0.52, 0.88, 1.58),
+    boxAt(0.92, 0.16, 0.24, 0, 1.78, 1.58),
+    boxAt(0.36, 0.18, 0.25, -0.28, 1.91, 1.58),
+    boxAt(0.36, 0.18, 0.25, 0.28, 1.91, 1.58),
+  ];
+  addMesh('cabin_arch_blocks', mergeCleanGeometries(archParts), stoneMat);
+
+  const lanternMaterial = new THREE.MeshStandardMaterial({
+    color: paletteHex(ROLES.uiGold),
+    emissive: paletteHex(ROLES.uiOrange),
+    emissiveIntensity: 0.15,
+    roughness: 0.35,
+  });
+  lanternMaterials.push(lanternMaterial);
+  const lanternGeo = createBoxSolid(0.18, 0.28, 0.16, 1, false);
+  lanternGeo.translate(0.64, 1.75, 1.62);
+  addMesh('cabin_entry_lantern', lanternGeo, lanternMaterial);
+
+  const lanternLight = new THREE.PointLight(paletteHex(ROLES.uiOrange), 0, 4.5, 2);
+  lanternLight.position.set(0.64, 1.72, 1.82);
+  group.add(lanternLight);
+  lanternLights.push(lanternLight);
+}
+
 export function createCabin(
   seed: number,
   genTex: GeneratedTextures,
   toonMatFactory: (params: THREE.MeshToonMaterialParameters) => THREE.MeshToonMaterial,
   variant: CabinVariant = 'barrel',
 ): CabinRig {
-  void seed;
-  void genTex;
-  void toonMatFactory;
   const group = new THREE.Group();
   group.name = `cabin_${variant}`;
 
   const windowMaterials: THREE.MeshStandardMaterial[] = [];
   const lanternMaterials: THREE.MeshStandardMaterial[] = [];
   const lanternLights: THREE.PointLight[] = [];
+
+  const buildFallback = () =>
+    addProceduralCabin(
+      group,
+      seed,
+      genTex,
+      toonMatFactory,
+      variant,
+      windowMaterials,
+      lanternMaterials,
+      lanternLights,
+    );
 
   if (typeof window !== 'undefined') {
     const loader = new GLTFLoader();
@@ -94,20 +244,11 @@ export function createCabin(
       undefined,
       (err) => {
         console.error('Failed to load /assets/hause.glb:', err);
-        const fallback = new THREE.Mesh(
-          new THREE.BoxGeometry(3.8, 3.0, 3.2),
-          new THREE.MeshStandardMaterial({ color: paletteHex(RAMPS.madera_cabana[2]), roughness: 0.75, metalness: 0.05 }),
-        );
-        fallback.position.y = 1.5;
-        fallback.castShadow = true;
-        fallback.receiveShadow = true;
-        group.add(fallback);
+        buildFallback();
       },
     );
   } else {
-    const dummyMesh = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshBasicMaterial());
-    dummyMesh.name = 'cabin_dummy';
-    group.add(dummyMesh);
+    buildFallback();
   }
 
   return {
@@ -117,7 +258,16 @@ export function createCabin(
     lanternMaterials,
     lanternLights,
     setNightEmissive: (nightFactor: number) => {
-      void nightFactor;
+      const factor = Math.max(0, Math.min(1, nightFactor));
+      for (const material of windowMaterials) {
+        material.emissiveIntensity = 0.08 + factor * 1.4;
+      }
+      for (const material of lanternMaterials) {
+        material.emissiveIntensity = 0.15 + factor * 2.2;
+      }
+      for (const light of lanternLights) {
+        light.intensity = factor * 0.8;
+      }
     },
   };
 }

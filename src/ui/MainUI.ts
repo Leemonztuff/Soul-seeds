@@ -10,6 +10,12 @@ import { createCombatUI } from './CombatUI';
 import { createIncubatorUI, type IncubatorUiController } from './IncubatorUI';
 import { createMonsterMenuUI } from './MonsterMenuUI';
 import { createShopAndInventoryUI } from './ShopAndInventoryUI';
+import {
+  createDevToolsUI,
+  type DevToolsCallbacks,
+  type DevToolsSettings,
+  type DevToolsStats,
+} from './DevToolsUI';
 import { createBar, createBtn, createMonsterSeedLogoSvg, el } from './uiHelpers';
 
 export interface MainUiCallbacks {
@@ -22,6 +28,9 @@ export interface MainUiCallbacks {
   onTogglePermadeath: () => void;
   onSetQuality: (q: QualityLevel) => void;
   onToggleSound: () => void;
+  getDevToolsSettings: () => DevToolsSettings;
+  onDevToolsChange: (patch: Partial<DevToolsSettings>) => void;
+  onDevToolsReset: () => void;
   onInteractPoi: () => void;
   onIncubate: (seedId: string, temperature: number, solutionIds: string[], customName?: string) => {
     hatchedMonsterId: string | null;
@@ -52,6 +61,7 @@ export interface MainUiController {
   setHasSave: (hasSave: boolean) => void;
   sync: (state: MonsterSeedGameState, forceModalRebuild?: boolean) => void;
   updateTouchCircles: (circles: [TouchCircleVisual, TouchCircleVisual]) => void;
+  updateDevToolsStats: (stats: DevToolsStats) => void;
   dispose: () => void;
 }
 
@@ -290,6 +300,13 @@ export function createMainUI(
     onEndTurn: callbacks.onCombatEndTurn,
     onFinalizeCombat: callbacks.onCombatFinalize,
   });
+  const devToolsUi = createDevToolsUI();
+  const devToolsCallbacks: DevToolsCallbacks = {
+    onChange: callbacks.onDevToolsChange,
+    onReset: callbacks.onDevToolsReset,
+    onClose: () => callbacks.onOpenModal('none'),
+    getSettings: callbacks.getDevToolsSettings,
+  };
 
   const renderSystemModal = (state: MonsterSeedGameState) => {
     modalBackdrop.innerHTML = '';
@@ -393,6 +410,14 @@ export function createMainUI(
     qRow.appendChild(qBtns);
     optBox.appendChild(qRow);
     panel.appendChild(optBox);
+
+    panel.appendChild(
+      createBtn(
+        'Herramientas del motor · F3',
+        'w-full min-h-11 py-2 bg-[var(--c55)] border-2 border-[var(--c16)] text-[var(--c15)] text-xs font-bold cursor-pointer',
+        () => callbacks.onOpenModal('devtools'),
+      ),
+    );
 
     modalBackdrop.appendChild(panel);
   };
@@ -500,6 +525,10 @@ export function createMainUI(
         } else if (state.activeModal === 'quests') {
           modalBackdrop.className = 'absolute inset-0 z-40 flex items-center justify-center p-2 md:p-4 pointer-events-auto';
           shopInvUi.mountQuests(modalBackdrop, state);
+        } else if (state.activeModal === 'devtools') {
+          modalBackdrop.className =
+            'absolute inset-0 z-50 flex items-center justify-center p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] md:p-4 pointer-events-auto';
+          devToolsUi.mount(modalBackdrop, callbacks.getDevToolsSettings(), devToolsCallbacks);
         } else {
           renderSystemModal(state);
         }
@@ -541,6 +570,7 @@ export function createMainUI(
         }
       });
     },
+    updateDevToolsStats: devToolsUi.updateStats,
     dispose: () => {
       root.remove();
     },

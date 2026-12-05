@@ -20,6 +20,7 @@ export type ModalKind =
   | 'quests'
   | 'save'
   | 'settings'
+  | 'devtools'
   | 'dialog';
 
 export type CombatUiMode = 'idle' | 'move' | 'attack' | 'summon' | 'item' | 'recover' | 'inspect';

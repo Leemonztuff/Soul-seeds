@@ -99,6 +99,9 @@ export function createRenderPipeline(container: HTMLElement): RenderPipeline {
   const lowResTarget = makeRT(initDims.w, initDims.h, supportsHalfFloatRT);
   const reflTarget = makeRT(Math.round(initDims.w * 0.5), Math.round(initDims.h * 0.5), false);
   const reflCamera = new THREE.PerspectiveCamera();
+  const reflOrthoCamera = new THREE.OrthographicCamera();
+  const reflectionDirection = new THREE.Vector3();
+  const reflectionTarget = new THREE.Vector3();
 
   const post = createPostProcessRig();
   post.setInputTexture(lowResTarget.texture);
@@ -130,18 +133,40 @@ export function createRenderPipeline(container: HTMLElement): RenderPipeline {
     renderFrame: (scene, camera, waterObj, waterY, warmth, nightFactor, cfg) => {
       renderer.shadowMap.enabled = cfg.enableSunShadows && !isSoftwareGl;
 
-      if (cfg.enableWaterReflection && !isSoftwareGl && waterObj && camera instanceof THREE.PerspectiveCamera) {
+      if (cfg.enableWaterReflection && !isSoftwareGl && waterObj) {
         waterObj.visible = false;
-        reflCamera.copy(camera);
-        reflCamera.position.y = waterY - (camera.position.y - waterY);
-        reflCamera.up.set(0, -1, 0);
-        const lookY = waterY - (0.6 - waterY);
-        reflCamera.lookAt(camera.position.x * 0.1, lookY, camera.position.z * 0.1);
-        reflCamera.updateMatrixWorld();
-
-        renderer.setRenderTarget(reflTarget);
-        renderer.clear();
-        renderer.render(scene, reflCamera);
+        let reflectionCamera: THREE.Camera | null = null;
+        if (camera instanceof THREE.PerspectiveCamera) {
+          reflCamera.copy(camera);
+          reflCamera.position.y = waterY - (camera.position.y - waterY);
+          reflCamera.up.set(0, -1, 0);
+          const lookY = waterY - (0.6 - waterY);
+          reflCamera.lookAt(camera.position.x * 0.1, lookY, camera.position.z * 0.1);
+          reflCamera.updateMatrixWorld();
+          reflectionCamera = reflCamera;
+        } else if (camera instanceof THREE.OrthographicCamera) {
+          reflOrthoCamera.left = camera.left;
+          reflOrthoCamera.right = camera.right;
+          reflOrthoCamera.top = camera.top;
+          reflOrthoCamera.bottom = camera.bottom;
+          reflOrthoCamera.zoom = camera.zoom;
+          reflOrthoCamera.updateProjectionMatrix();
+          reflOrthoCamera.position.copy(camera.position);
+          reflOrthoCamera.position.y = 2 * waterY - camera.position.y;
+          camera.getWorldDirection(reflectionDirection);
+          reflectionTarget.copy(camera.position).add(reflectionDirection);
+          reflectionTarget.y = 2 * waterY - reflectionTarget.y;
+          reflOrthoCamera.up.copy(camera.up);
+          reflOrthoCamera.up.y *= -1;
+          reflOrthoCamera.lookAt(reflectionTarget);
+          reflOrthoCamera.updateMatrixWorld();
+          reflectionCamera = reflOrthoCamera;
+        }
+        if (reflectionCamera) {
+          renderer.setRenderTarget(reflTarget);
+          renderer.clear();
+          renderer.render(scene, reflectionCamera);
+        }
         waterObj.visible = true;
       }
 
