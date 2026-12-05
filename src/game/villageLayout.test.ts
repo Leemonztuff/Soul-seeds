@@ -39,15 +39,21 @@ test('village spawn, NPCs, and POI approaches are walkable and not blocked', () 
   for (const [key, pt] of Object.entries(poiApproaches)) {
     assert.equal(isBlockedByVillageStructure(pt.x, pt.z), false, `POI approach ${key} is blocked`);
   }
+
+  for (const { id, approach } of VILLAGE_LAYOUT.districtBuildings) {
+    assert.equal(isOnVillagePath(approach.x, approach.z), true, `${id} has no street access`);
+    assert.equal(isBlockedByVillageStructure(approach.x, approach.z), false, `${id} entrance is blocked`);
+  }
 });
 
 test('major village structures have non-overlapping footprints', () => {
-  const { cabin, corral, incubator, well, campfire, training, arena, shop } = VILLAGE_LAYOUT;
+  const { cabin, corral, incubator, well, campfire, training, arena, shop, districtBuildings } = VILLAGE_LAYOUT;
 
   const rects = [
     { name: 'cabin', ...cabin },
     { name: 'corral', ...corral },
     { name: 'training', ...training },
+    ...districtBuildings.map(({ id, footprint }) => ({ name: id, ...footprint })),
   ];
   const circles = [
     { name: 'incubator', ...incubator },
@@ -86,5 +92,14 @@ test('major village structures have non-overlapping footprints', () => {
       const d = Math.hypot(dx, dz);
       assert.ok(d > c.radius + 0.4, `${r.name} too close to ${c.name} (d=${d.toFixed(2)})`);
     }
+  }
+
+  for (const { id, footprint } of districtBuildings) {
+    assert.equal(isBlockedByVillageStructure(footprint.x, footprint.z), true, `${id} is missing collision`);
+    assert.equal(
+      isBlockedByVillageStructure(footprint.x + footprint.halfW + 0.1, footprint.z),
+      false,
+      `${id} blocks the street outside its footprint`,
+    );
   }
 });

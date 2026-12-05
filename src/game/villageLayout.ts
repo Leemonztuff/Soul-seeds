@@ -14,6 +14,14 @@ export interface CircleFootprint extends Vec2XZ {
   readonly rotationY?: number;
 }
 
+export interface VillageBuilding {
+  readonly id: string;
+  readonly modelPath: string;
+  readonly targetMaxDimension: number;
+  readonly footprint: RectFootprint;
+  readonly approach: Vec2XZ;
+}
+
 export interface GroundedTransformResult {
   scale: number;
   offset: [number, number, number];
@@ -56,8 +64,8 @@ export function computeGroundedModelTransform(
  */
 export const VILLAGE_LAYOUT = {
   clearingCenter: { x: -1.5, z: 0.4 } as Vec2XZ,
-  clearingFlatRadius: 10.4,
-  clearingBlendOuter: 13.8,
+  clearingFlatRadius: 12.6,
+  clearingBlendOuter: 16.4,
   riverBaseX: 10.4,
   bridgeZ: 4.6,
   playerSpawn: { x: -1.4, z: 1.2 } as Vec2XZ,
@@ -80,6 +88,45 @@ export const VILLAGE_LAYOUT = {
 
   // South-East Market Corner (before the river bridge)
   shop: { x: 2.8, z: 2.8, radius: 0.92, rotationY: -0.5 } as CircleFootprint,
+
+  // North and East districts: homes, crafts, creature care, and river approach.
+  districtBuildings: [
+    {
+      id: 'north_residence',
+      modelPath: '/assets/building1/build01.glb',
+      targetMaxDimension: 4.8,
+      footprint: { x: 0.8, z: -8.5, halfW: 2.15, halfD: 1.85, rotationY: 0.12 },
+      approach: { x: 0.8, z: -6.55 },
+    },
+    {
+      id: 'east_observatory',
+      modelPath: '/assets/building2/faro.glb',
+      targetMaxDimension: 5.1,
+      footprint: { x: 6.1, z: -8.5, halfW: 2.0, halfD: 1.85, rotationY: -0.18 },
+      approach: { x: 6.1, z: -6.35 },
+    },
+    {
+      id: 'east_forge',
+      modelPath: '/assets/forge/forge.glb',
+      targetMaxDimension: 4.7,
+      footprint: { x: 7.1, z: -2.8, halfW: 2.05, halfD: 2.0, rotationY: 0.24 },
+      approach: { x: 7.1, z: -0.55 },
+    },
+    {
+      id: 'east_soul_trainer',
+      modelPath: '/assets/soultrainer/soultrainer.glb',
+      targetMaxDimension: 4.6,
+      footprint: { x: 7.1, z: 2.2, halfW: 2.05, halfD: 2.0, rotationY: -0.12 },
+      approach: { x: 7.1, z: -0.1 },
+    },
+    {
+      id: 'south_lantern',
+      modelPath: '/assets/farol/farol.glb',
+      targetMaxDimension: 4.2,
+      footprint: { x: 4.4, z: 7.3, halfW: 1.4, halfD: 1.35, rotationY: 0.35 },
+      approach: { x: 4.4, z: 5.8 },
+    },
+  ] satisfies readonly VillageBuilding[],
 
   // Village NPCs (positioned cleanly outside building footprints)
   npcs: {
@@ -130,6 +177,17 @@ export function isOnVillagePath(x: number, z: number, bridgeX = 10.4): boolean {
   if (distToSegment(x, z, -0.5, 0.3, VILLAGE_LAYOUT.training.x - 0.2, VILLAGE_LAYOUT.training.z + 1.9) < 0.78) return true;
   // East branch to Arena Post
   if (distToSegment(x, z, -0.3, 0.7, VILLAGE_LAYOUT.arena.x - 0.7, VILLAGE_LAYOUT.arena.z + 0.3) < 0.78) return true;
+  // North residential lane from the square to the new homes.
+  if (distToSegment(x, z, -0.7, -0.1, 0.8, -6.55) < 0.78) return true;
+  // East market street linking the observatory, forge, and creature-care yard.
+  if (distToSegment(x, z, 0.1, 0.8, 4.9, 1.2) < 0.82) return true;
+  if (distToSegment(x, z, 4.9, 1.2, 5.0, -4.95) < 0.78) return true;
+  if (distToSegment(x, z, 5.0, -4.95, 6.1, -6.35) < 0.72) return true;
+  if (distToSegment(x, z, 5.3, -3.8, 7.1, -0.55) < 0.76) return true;
+  if (distToSegment(x, z, 5.0, 1.2, 7.1, 0.0) < 0.76) return true;
+  // South garden lane and lantern plaza rejoin the existing meadow trail.
+  if (distToSegment(x, z, 4.9, 1.2, 4.4, 6.0) < 0.82) return true;
+  if (distToSegment(x, z, 4.4, 6.0, -1.6, 7.6) < 0.8) return true;
   // South-East main road past Shop to the Log Bridge
   if (distToSegment(x, z, -0.4, 1.2, bridgeX, VILLAGE_LAYOUT.bridgeZ, 0.95) < 0.92) return true;
   // Southern trail toward Pradera del Río
@@ -144,6 +202,14 @@ export function isBlockedByVillageStructure(x: number, z: number): boolean {
   const { cabin, corral, incubator, well, campfire, shop, arena } = VILLAGE_LAYOUT;
   if (Math.abs(x - cabin.x) <= cabin.halfW && Math.abs(z - cabin.z) <= cabin.halfD) return true;
   if (Math.abs(x - corral.x) <= corral.halfW && Math.abs(z - corral.z) <= corral.halfD) return true;
+  for (const { footprint } of VILLAGE_LAYOUT.districtBuildings) {
+    if (
+      Math.abs(x - footprint.x) <= footprint.halfW &&
+      Math.abs(z - footprint.z) <= footprint.halfD
+    ) {
+      return true;
+    }
+  }
   if (Math.hypot(x - incubator.x, z - incubator.z) < incubator.radius) return true;
   if (Math.hypot(x - well.x, z - well.z) < well.radius) return true;
   if (Math.hypot(x - campfire.x, z - campfire.z) < campfire.radius) return true;
@@ -161,6 +227,14 @@ export function isNearAnyVillageStructure(x: number, z: number, padding = 1.1): 
   if (Math.abs(x - cabin.x) <= cabin.halfW + padding && Math.abs(z - cabin.z) <= cabin.halfD + padding) return true;
   if (Math.abs(x - corral.x) <= corral.halfW + padding && Math.abs(z - corral.z) <= corral.halfD + padding) return true;
   if (Math.abs(x - training.x) <= training.halfW + padding && Math.abs(z - training.z) <= training.halfD + padding) return true;
+  for (const { footprint } of VILLAGE_LAYOUT.districtBuildings) {
+    if (
+      Math.abs(x - footprint.x) <= footprint.halfW + padding &&
+      Math.abs(z - footprint.z) <= footprint.halfD + padding
+    ) {
+      return true;
+    }
+  }
   if (Math.hypot(x - incubator.x, z - incubator.z) < incubator.radius + padding) return true;
   if (Math.hypot(x - well.x, z - well.z) < well.radius + padding) return true;
   if (Math.hypot(x - campfire.x, z - campfire.z) < campfire.radius + padding + 0.8) return true;

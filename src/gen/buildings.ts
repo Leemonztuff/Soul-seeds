@@ -122,6 +122,56 @@ export function createCabin(
   };
 }
 
+export function createVillageModel(modelPath: string, targetMaxDimension: number): THREE.Group {
+  const group = new THREE.Group();
+  group.name = `village_model_${modelPath.split('/').filter(Boolean).at(-1) ?? 'building'}`;
+
+  const loader = new GLTFLoader();
+  loader.load(
+    modelPath,
+    (gltf) => {
+      const model = gltf.scene;
+      model.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(model);
+      if (bounds.isEmpty()) {
+        console.error(`Village model has no renderable bounds: ${modelPath}`);
+        return;
+      }
+
+      const transform = computeGroundedModelTransform(
+        [bounds.min.x, bounds.min.y, bounds.min.z],
+        [bounds.max.x, bounds.max.y, bounds.max.z],
+        targetMaxDimension,
+      );
+      model.scale.setScalar(transform.scale);
+      model.position.set(...transform.offset);
+      model.updateMatrixWorld(true);
+
+      model.traverse((child) => {
+        if (!(child as THREE.Mesh).isMesh) return;
+        const mesh = child as THREE.Mesh;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const material of materials) {
+          if ('roughness' in material) {
+            const standard = material as THREE.MeshStandardMaterial;
+            standard.roughness = Math.max(standard.roughness ?? 0.7, 0.68);
+            standard.metalness = Math.min(standard.metalness ?? 0, 0.12);
+          }
+          material.needsUpdate = true;
+        }
+      });
+
+      group.add(model);
+    },
+    undefined,
+    (error) => console.error(`Failed to load village model ${modelPath}:`, error),
+  );
+
+  return group;
+}
+
 /**
  * Cobertizo compacto de madera con techo inclinado de pizarra.
  */

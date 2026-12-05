@@ -63,7 +63,7 @@ import { generateProceduralIcons } from '../gen/props';
 import { createSkyRig, evaluateTimeOfDay, type TimeOfDayLighting } from '../gen/sky';
 import { applySpriteFrameUVs, generateCharacterSpritesheet, generateNpcSpritesheet, type CharAnimName, type SpriteFrameMeta } from '../gen/sprites';
 import { CABIN_CENTER, CAMPFIRE_POS, generateTerrain } from '../gen/terrain';
-import { createCabin } from '../gen/buildings';
+import { createCabin, createVillageModel } from '../gen/buildings';
 import { generateAllTextures } from '../gen/textures';
 import { generateVegetation } from '../gen/vegetation';
 import { createIncubatorStage3D } from '../incubation/IncubatorScene3D';
@@ -576,6 +576,19 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
   arenaPost.position.set(ARENA_POS.x, terrain.getHeight(ARENA_POS.x, ARENA_POS.z), ARENA_POS.z);
   arenaPost.rotation.y = ARENA_POS.rotationY ?? Math.PI * 0.4;
   worldScene.add(arenaPost);
+
+  for (const buildingDef of VILLAGE_LAYOUT.districtBuildings) {
+    const footprint = buildingDef.footprint;
+    const building = createVillageModel(buildingDef.modelPath, buildingDef.targetMaxDimension);
+    building.name = buildingDef.id;
+    building.position.set(
+      footprint.x,
+      terrain.getHeight(footprint.x, footprint.z),
+      footprint.z,
+    );
+    building.rotation.y = footprint.rotationY ?? 0;
+    worldScene.add(building);
+  }
 
   ui.setLoadingProgress(60, 'Sembrando vegetación y agua...');
   const vegetation = generateVegetation(state.seed + 31, terrain, genTex, toonMatFactory);
