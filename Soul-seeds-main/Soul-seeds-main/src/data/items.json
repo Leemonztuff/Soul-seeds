@@ -1,0 +1,38 @@
+[
+  {
+    "id": "item_herb",
+    "name": "Hierba Curativa",
+    "description": "Restaura 35 PV al invocador o a un monstruo aliado.",
+    "effect": "heal_hp",
+    "power": 35,
+    "buyPrice": 15,
+    "sellPrice": 7
+  },
+  {
+    "id": "item_ether",
+    "name": "Vial de Éter",
+    "description": "Restaura 12 PM para usar habilidades mágicas o de apoyo.",
+    "effect": "heal_mp",
+    "power": 12,
+    "buyPrice": 22,
+    "sellPrice": 11
+  },
+  {
+    "id": "item_focus_charm",
+    "name": "Amuleto de Mando",
+    "description": "Eleva temporalmente la obediencia y voluntad de un monstruo en combate.",
+    "effect": "boost_obedience",
+    "power": 25,
+    "buyPrice": 28,
+    "sellPrice": 14
+  },
+  {
+    "id": "item_antidote",
+    "name": "Bálsamo Puro",
+    "description": "Limpia estados alterados (quemadura, veneno o aturdimiento).",
+    "effect": "cure_status",
+    "power": 1,
+    "buyPrice": 18,
+    "sellPrice": 9
+  }
+]

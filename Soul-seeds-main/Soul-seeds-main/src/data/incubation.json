@@ -1,0 +1,72 @@
+{
+  "description": "Tabla de resultados de incubación: seedId -> temperatura (1-9) -> especieId. Entradas equivalentes deben producir siempre la misma criatura base.",
+  "outcomes": {
+    "seed_ignis_ember": {
+      "1": "emberling",
+      "2": "emberling",
+      "3": "emberling",
+      "4": "emberling",
+      "5": "emberling",
+      "6": "emberling",
+      "7": "stoneclaw",
+      "8": "stoneclaw",
+      "9": "stoneclaw"
+    },
+    "seed_ignis_solar": {
+      "1": "emberling",
+      "2": "emberling",
+      "3": "stoneclaw",
+      "4": "stoneclaw",
+      "5": "stoneclaw",
+      "6": "thornbeast",
+      "7": "thornbeast",
+      "8": "auradrake",
+      "9": "auradrake"
+    },
+    "seed_sylva_sprout": {
+      "1": "mossback",
+      "2": "mossback",
+      "3": "mossback",
+      "4": "mossback",
+      "5": "mossback",
+      "6": "mossback",
+      "7": "thornbeast",
+      "8": "thornbeast",
+      "9": "thornbeast"
+    },
+    "seed_sylva_ancient": {
+      "1": "mossback",
+      "2": "mossback",
+      "3": "thornbeast",
+      "4": "thornbeast",
+      "5": "thornbeast",
+      "6": "stoneclaw",
+      "7": "stoneclaw",
+      "8": "thornbeast",
+      "9": "auradrake"
+    },
+    "seed_aqua_dew": {
+      "1": "wispkin",
+      "2": "wispkin",
+      "3": "wispkin",
+      "4": "aquafin",
+      "5": "aquafin",
+      "6": "aquafin",
+      "7": "aquafin",
+      "8": "wispkin",
+      "9": "aquafin"
+    },
+    "seed_aqua_abyss": {
+      "1": "wispkin",
+      "2": "wispkin",
+      "3": "wispkin",
+      "4": "aquafin",
+      "5": "aquafin",
+      "6": "aquafin",
+      "7": "wispkin",
+      "8": "stoneclaw",
+      "9": "auradrake"
+    }
+  },
+  "defaultSpecies": "breezefawn"
+}

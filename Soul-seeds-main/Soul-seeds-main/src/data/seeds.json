@@ -1,0 +1,140 @@
+[
+  {
+    "id": "seed_ignis_ember",
+    "name": "Semilla Ascua",
+    "family": "ignis",
+    "familyLabel": "Ignis (Llama)",
+    "description": "Semilla tibia con vetas anaranjadas. Resuena con temperaturas altas.",
+    "possibleCategories": ["Bestia Ígnea", "Espíritu de Brasa"],
+    "initialStats": {
+      "hp": 42,
+      "physicalAttack": 14,
+      "physicalDefense": 9,
+      "mentalDefense": 10,
+      "agility": 12,
+      "actionPower": 11,
+      "elementalPower": 14
+    },
+    "compatibleTemps": [5, 6, 7, 8, 9],
+    "rarity": "Común",
+    "discoveryInfo": "Frecuente en claros soleados y junto a rocas cálidas.",
+    "buyPrice": 30,
+    "sellPrice": 15,
+    "incubationCost": 10
+  },
+  {
+    "id": "seed_ignis_solar",
+    "name": "Semilla Núcleo Solar",
+    "family": "ignis",
+    "familyLabel": "Ignis (Llama)",
+    "description": "Núcleo cristalino ardiente capaz de gestar guardianes volcánicos.",
+    "possibleCategories": ["Coloso Magma", "Draco Áureo"],
+    "initialStats": {
+      "hp": 52,
+      "physicalAttack": 17,
+      "physicalDefense": 13,
+      "mentalDefense": 12,
+      "agility": 11,
+      "actionPower": 13,
+      "elementalPower": 18
+    },
+    "compatibleTemps": [6, 7, 8, 9],
+    "rarity": "Rara",
+    "discoveryInfo": "Aparece tras vencer en la Arena o explorar la Senda del Bosque.",
+    "buyPrice": 75,
+    "sellPrice": 38,
+    "incubationCost": 25
+  },
+  {
+    "id": "seed_sylva_sprout",
+    "name": "Semilla Brote Silvestre",
+    "family": "sylva",
+    "familyLabel": "Sylva (Raíz)",
+    "description": "Semilla viva envuelta en hojas otoñales. Prefiere climas templados.",
+    "possibleCategories": ["Ciervo del Claro", "Ave del Bosque"],
+    "initialStats": {
+      "hp": 46,
+      "physicalAttack": 12,
+      "physicalDefense": 12,
+      "mentalDefense": 12,
+      "agility": 14,
+      "actionPower": 13,
+      "elementalPower": 11
+    },
+    "compatibleTemps": [3, 4, 5, 6, 7],
+    "rarity": "Común",
+    "discoveryInfo": "Recolectable entre los robles del Pueblo Central y la Pradera.",
+    "buyPrice": 28,
+    "sellPrice": 14,
+    "incubationCost": 10
+  },
+  {
+    "id": "seed_sylva_ancient",
+    "name": "Semilla Raíz Ancestral",
+    "family": "sylva",
+    "familyLabel": "Sylva (Raíz)",
+    "description": "Corteza milenaria con savia dorada. Gestación equilibrada y resistente.",
+    "possibleCategories": ["Bestia Acorazada", "Guardián Búho"],
+    "initialStats": {
+      "hp": 56,
+      "physicalAttack": 14,
+      "physicalDefense": 16,
+      "mentalDefense": 14,
+      "agility": 12,
+      "actionPower": 14,
+      "elementalPower": 13
+    },
+    "compatibleTemps": [2, 3, 4, 5, 6],
+    "rarity": "Rara",
+    "discoveryInfo": "Oculta en lo profundo de la Senda del Bosque.",
+    "buyPrice": 70,
+    "sellPrice": 35,
+    "incubationCost": 25
+  },
+  {
+    "id": "seed_aqua_dew",
+    "name": "Semilla Rocío Azul",
+    "family": "aqua",
+    "familyLabel": "Aqua (Marea)",
+    "description": "Cápsula húmeda perlada que germina mejor con temperaturas frías.",
+    "possibleCategories": ["Anfibio de Río", "Espíritu de Coral"],
+    "initialStats": {
+      "hp": 48,
+      "physicalAttack": 10,
+      "physicalDefense": 12,
+      "mentalDefense": 15,
+      "agility": 11,
+      "actionPower": 12,
+      "elementalPower": 15
+    },
+    "compatibleTemps": [1, 2, 3, 4, 5],
+    "rarity": "Común",
+    "discoveryInfo": "Se encuentra cerca de la orilla del río y la cascada.",
+    "buyPrice": 30,
+    "sellPrice": 15,
+    "incubationCost": 10
+  },
+  {
+    "id": "seed_aqua_abyss",
+    "name": "Semilla Perla Abisal",
+    "family": "aqua",
+    "familyLabel": "Aqua (Marea)",
+    "description": "Reliquia marina fría con reflejos violeta. Potencia la defensa y la magia.",
+    "possibleCategories": ["Coraza Abisal", "Draco Áureo"],
+    "initialStats": {
+      "hp": 58,
+      "physicalAttack": 12,
+      "physicalDefense": 17,
+      "mentalDefense": 18,
+      "agility": 10,
+      "actionPower": 14,
+      "elementalPower": 17
+    },
+    "compatibleTemps": [1, 2, 3, 4],
+    "rarity": "Épica",
+    "discoveryInfo": "Premio de la Arena avanzada o hallazgo raro junto a la cascada.",
+    "buyPrice": 90,
+    "sellPrice": 45,
+    "incubationCost": 30
+  }
+]

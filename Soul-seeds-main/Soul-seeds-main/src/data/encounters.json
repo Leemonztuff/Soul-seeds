@@ -1,0 +1,108 @@
+{
+  "description": "Encuentros de combate del mundo y de la Arena. Cada encuentro define enemigos, recompensas y zonas desbloqueadas.",
+  "wildEncounters": [
+    {
+      "id": "wild_1",
+      "encounterId": "wild_meadow_frog",
+      "title": "Encuentro en Pradera del Río",
+      "isArenaBattle": false,
+      "spawn": {
+        "id": "wild_1",
+        "name": "Aquafin Salvaje",
+        "speciesId": "aquafin",
+        "level": 2,
+        "x": 2.6,
+        "z": -8.6,
+        "zone": "pradera_rio",
+        "defeated": false
+      },
+      "enemyMonsters": [
+        { "speciesId": "aquafin", "name": "Aquafin Salvaje", "level": 2, "gx": 6, "gz": 3, "order": "attack" }
+      ],
+      "rewardCoins": 35,
+      "rewardXp": 55,
+      "rewardSeedId": "seed_aqua_dew",
+      "rewardSolutionId": "sol_agilidad"
+    },
+    {
+      "id": "wild_2",
+      "encounterId": "wild_south_fox",
+      "title": "Claro Sur · Thornbeast",
+      "isArenaBattle": false,
+      "spawn": {
+        "id": "wild_2",
+        "name": "Thornbeast Errante",
+        "speciesId": "thornbeast",
+        "level": 2,
+        "x": -2.4,
+        "z": 8.8,
+        "zone": "pradera_rio",
+        "defeated": false
+      },
+      "enemyMonsters": [
+        { "speciesId": "thornbeast", "name": "Thornbeast", "level": 2, "gx": 6, "gz": 2, "order": "attack" },
+        { "speciesId": "wispkin", "name": "Wispkin Silvestre", "level": 1, "gx": 7, "gz": 4, "order": "hold" }
+      ],
+      "rewardCoins": 45,
+      "rewardXp": 70,
+      "rewardSeedId": "seed_ignis_solar",
+      "rewardSolutionId": "sol_atk_fis"
+    },
+    {
+      "id": "wild_3",
+      "encounterId": "wild_forest_guardian",
+      "title": "Senda del Bosque · Guardián Mineral",
+      "isArenaBattle": false,
+      "spawn": {
+        "id": "wild_3",
+        "name": "Stoneclaw del Bosque",
+        "speciesId": "stoneclaw",
+        "level": 3,
+        "x": 16.0,
+        "z": 3.6,
+        "zone": "senda_bosque",
+        "defeated": false
+      },
+      "enemyMonsters": [
+        { "speciesId": "stoneclaw", "name": "Stoneclaw Antiguo", "level": 3, "gx": 6, "gz": 3, "order": "defend" },
+        { "speciesId": "wispkin", "name": "Wispkin del Claro", "level": 2, "gx": 7, "gz": 1, "order": "focus_target" }
+      ],
+      "rewardCoins": 80,
+      "rewardXp": 110,
+      "rewardSeedId": "seed_sylva_ancient",
+      "rewardSolutionId": "sol_mental"
+    }
+  ],
+  "arenaEncounters": [
+    {
+      "encounterId": "arena_bramble_1",
+      "title": "Arena del Pueblo · Capitán Bramble",
+      "isArenaBattle": true,
+      "condition": "arenaWins < 1",
+      "enemyMonsters": [
+        { "speciesId": "aquafin", "name": "Aquafin", "level": 1, "gx": 7, "gz": 2, "order": "attack" },
+        { "speciesId": "mossback", "name": "Mossback", "level": 1, "gx": 7, "gz": 4, "order": "advance" }
+      ],
+      "rewardCoins": 65,
+      "rewardXp": 90,
+      "rewardSeedId": "seed_aqua_dew",
+      "rewardSolutionId": "sol_elemental",
+      "unlocksZone": "senda_bosque"
+    },
+    {
+      "encounterId": "arena_bramble_2",
+      "title": "Revancha Arena · Campeón Bramble",
+      "isArenaBattle": true,
+      "condition": "arenaWins >= 1",
+      "enemyMonsters": [
+        { "speciesId": "stoneclaw", "name": "Stoneclaw Campeón", "level": 3, "gx": 6, "gz": 2, "order": "defend" },
+        { "speciesId": "thornbeast", "name": "Thornbeast Alfa", "level": 3, "gx": 7, "gz": 4, "order": "attack" },
+        { "speciesId": "wispkin", "name": "Wispkin Arcano", "level": 2, "gx": 8, "gz": 3, "order": "focus_target" }
+      ],
+      "rewardCoins": 110,
+      "rewardXp": 130,
+      "rewardSeedId": "seed_ignis_solar",
+      "rewardSolutionId": "sol_mental"
+    }
+  ]
+}

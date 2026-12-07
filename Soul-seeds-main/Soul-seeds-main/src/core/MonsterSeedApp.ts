@@ -3,11 +3,12 @@ import { disposeAudio, playSfx, setMusicMode, setSoundEnabled, type MusicMode } 
 import { GameEngine } from './GameEngine';
 import type { GameAction } from './gameActionTypes';
 import type { MonsterSeedGameState, WorldEnemySpawn, WorldGatherPickup, WorldPoi } from './GameState';
-import type { QualityLevel } from './SaveManager';
+import type { QualityLevel, ZoneId } from './SaveManager';
 import { computePlayerMovement, findNearbyPoi } from './GameEngine';
 import { getArenaEncounter, incubateNewMonster, moveCombatCursor } from './GameActions';
 import { hasSavedGame, loadGameFromStorage, saveGameToStorage } from './SaveManager';
 import { exportStateToSaveData } from './GameState';
+import encountersData from '../data/encounters.json';
 import { createCombatScene3D } from '../combat/CombatScene3D';
 import { getActiveUnit } from '../combat/TacticalCombatEngine';
 import type { CombatEncounterConfig } from '../combat/types';
@@ -183,83 +184,64 @@ export function startMonsterSeedApp(container: HTMLElement): () => void {
   let playerTarget = playerPos.clone();
   let dialogueClearTimer = 0;
 
-  const WILD_SPAWNS: { spawn: WorldEnemySpawn; encounter: CombatEncounterConfig }[] = [
-    {
+  const WILD_SPAWNS: { spawn: WorldEnemySpawn; encounter: CombatEncounterConfig }[] =
+    (encountersData.wildEncounters as Array<{
+      id: string;
+      encounterId: string;
+      title: string;
+      isArenaBattle: boolean;
       spawn: {
-        id: 'wild_1',
-        encounterId: 'wild_meadow_frog',
-        name: 'Aquafin Salvaje',
-        speciesId: 'aquafin',
-        level: 2,
-        x: 2.6,
-        z: -8.6,
-        zone: 'pradera_rio',
-        defeated: false,
+        id: string;
+        name: string;
+        speciesId: string;
+        level: number;
+        x: number;
+        z: number;
+        zone: ZoneId;
+        defeated: boolean;
+      };
+      enemyMonsters: {
+        speciesId: string;
+        name: string;
+        level: number;
+        gx: number;
+        gz: number;
+        order?: import('../combat/types').TacticalOrder;
+      }[];
+      rewardCoins: number;
+      rewardXp: number;
+      rewardSeedId?: string;
+      rewardSolutionId?: string;
+    }>).map((e) => ({
+      spawn: {
+        id: e.spawn.id,
+        encounterId: e.encounterId,
+        name: e.spawn.name,
+        speciesId: e.spawn.speciesId,
+        level: e.spawn.level,
+        x: e.spawn.x,
+        z: e.spawn.z,
+        zone: e.spawn.zone,
+        defeated: e.spawn.defeated,
       },
       encounter: {
-        encounterId: 'wild_meadow_frog',
-        title: 'Encuentro en Pradera del Río',
-        isArenaBattle: false,
-        enemyMonsters: [{ speciesId: 'aquafin', name: 'Aquafin Salvaje', level: 2, gx: 6, gz: 3, order: 'attack' }],
-        rewardCoins: 35,
-        rewardXp: 55,
-        rewardSeedId: 'seed_aqua_dew',
-        rewardSolutionId: 'sol_agilidad',
+        encounterId: e.encounterId,
+        title: e.title,
+        isArenaBattle: e.isArenaBattle,
+        enemyMonsters: e.enemyMonsters.map((m) => ({
+          speciesId: m.speciesId,
+          name: m.name,
+          level: m.level,
+          gx: m.gx,
+          gz: m.gz,
+          order: m.order,
+        })),
+        rewardCoins: e.rewardCoins,
+        rewardXp: e.rewardXp,
+        rewardSeedId: e.rewardSeedId,
+        rewardSolutionId: e.rewardSolutionId,
       },
-    },
-    {
-      spawn: {
-        id: 'wild_2',
-        encounterId: 'wild_south_fox',
-        name: 'Thornbeast Errante',
-        speciesId: 'thornbeast',
-        level: 2,
-        x: -2.4,
-        z: 8.8,
-        zone: 'pradera_rio',
-        defeated: false,
-      },
-      encounter: {
-        encounterId: 'wild_south_fox',
-        title: 'Claro Sur · Thornbeast',
-        isArenaBattle: false,
-        enemyMonsters: [
-          { speciesId: 'thornbeast', name: 'Thornbeast', level: 2, gx: 6, gz: 2, order: 'attack' },
-          { speciesId: 'wispkin', name: 'Wispkin Silvestre', level: 1, gx: 7, gz: 4, order: 'hold' },
-        ],
-        rewardCoins: 45,
-        rewardXp: 70,
-        rewardSeedId: 'seed_ignis_solar',
-        rewardSolutionId: 'sol_atk_fis',
-      },
-    },
-    {
-      spawn: {
-        id: 'wild_3',
-        encounterId: 'wild_forest_guardian',
-        name: 'Stoneclaw del Bosque',
-        speciesId: 'stoneclaw',
-        level: 3,
-        x: 16.0,
-        z: 3.6,
-        zone: 'senda_bosque',
-        defeated: false,
-      },
-      encounter: {
-        encounterId: 'wild_forest_guardian',
-        title: 'Senda del Bosque · Guardián Mineral',
-        isArenaBattle: false,
-        enemyMonsters: [
-          { speciesId: 'stoneclaw', name: 'Stoneclaw Antiguo', level: 3, gx: 6, gz: 3, order: 'defend' },
-          { speciesId: 'wispkin', name: 'Wispkin del Claro', level: 2, gx: 7, gz: 1, order: 'focus_target' },
-        ],
-        rewardCoins: 80,
-        rewardXp: 110,
-        rewardSeedId: 'seed_sylva_ancient',
-        rewardSolutionId: 'sol_mental',
-      },
-    },
-  ];
+    }));
 
   const PICKUP_SPAWNS: WorldGatherPickup[] = [
     { id: 'pk_1', kind: 'seed', itemId: 'seed_ignis_ember', name: 'Semilla Ascua Ignis', x: -6.8, z: 5.4, zone: 'pueblo_central', collected: false, respawnTimer: 0 },
