@@ -96,7 +96,7 @@ export function buildPineVariant(
     5,
   );
   trunk.translate(0, height * 0.37, 0);
-  const trunkGeo = tintGeometry(trunk, RAMPS.madera_cabana[1]);
+  const trunkGeo = tintGeometry(trunk, RAMPS.madera_cabana[2]);
   trunk.dispose();
 
   const cardGeos: THREE.BufferGeometry[] = [];
@@ -130,7 +130,7 @@ export function buildDrySpruceVariant(seed: number): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const trunk = new THREE.CylinderGeometry(0.08, 0.2, height, 5);
   trunk.translate(0, height * 0.5, 0);
-  parts.push(tintGeometry(trunk, RAMPS.roca_lado[2]));
+  parts.push(tintGeometry(trunk, RAMPS.madera_cabana[3]));
   trunk.dispose();
 
   const bCount = 5 + Math.floor(rng() * 4);

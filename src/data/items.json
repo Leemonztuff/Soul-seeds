@@ -9,6 +9,15 @@
     "sellPrice": 7
   },
   {
+    "id": "item_potion_plus",
+    "name": "Poción Esmeralda",
+    "description": "Restaura 75 PV al invocador o a un monstruo aliado.",
+    "effect": "heal_hp",
+    "power": 75,
+    "buyPrice": 34,
+    "sellPrice": 17
+  },
+  {
     "id": "item_ether",
     "name": "Vial de Éter",
     "description": "Restaura 12 PM para usar habilidades mágicas o de apoyo.",
@@ -16,6 +25,25 @@
     "power": 12,
     "buyPrice": 22,
     "sellPrice": 11
+  },
+  {
+    "id": "item_elixir_astral",
+    "name": "Elixir Astral",
+    "description": "Restaura 24 PM al invocador o a un monstruo aliado.",
+    "effect": "heal_mp",
+    "power": 24,
+    "buyPrice": 42,
+    "sellPrice": 21
+  },
+  {
+    "id": "item_meadow_nectar",
+    "name": "Néctar del Claro",
+    "description": "Restaura 45 PV y 14 PM al instante en exploración o combate.",
+    "effect": "heal_both",
+    "power": 45,
+    "mpPower": 14,
+    "buyPrice": 48,
+    "sellPrice": 24
   },
   {
     "id": "item_focus_charm",
@@ -34,5 +62,56 @@
     "power": 1,
     "buyPrice": 18,
     "sellPrice": 9
+  },
+  {
+    "id": "item_regen_sap",
+    "name": "Savia Regeneradora",
+    "description": "Aplica Regeneración durante 3 turnos a un aliado en combate.",
+    "effect": "apply_regen",
+    "power": 3,
+    "buyPrice": 32,
+    "sellPrice": 16
+  },
+  {
+    "id": "item_aegis_stone",
+    "name": "Talismán Bastión",
+    "description": "Otorga Escudo protector durante 3 turnos a un aliado en combate.",
+    "effect": "apply_shield",
+    "power": 3,
+    "buyPrice": 35,
+    "sellPrice": 18
+  },
+  {
+    "id": "item_ember_flask",
+    "name": "Ampolla Ígnea",
+    "description": "Arroja fuego alquímico a un enemigo (alcance 3): 28 daño Ignis y posible quemadura.",
+    "effect": "damage_enemy",
+    "power": 28,
+    "element": "ignis",
+    "sideEffect": "burn",
+    "range": 3,
+    "buyPrice": 30,
+    "sellPrice": 15
+  },
+  {
+    "id": "item_frost_vial",
+    "name": "Vial Glacial",
+    "description": "Lanza escarcha alquímica a un enemigo (alcance 3): 24 daño Aqua y posible aturdimiento.",
+    "effect": "damage_enemy",
+    "power": 24,
+    "element": "aqua",
+    "sideEffect": "stun",
+    "range": 3,
+    "buyPrice": 36,
+    "sellPrice": 18
+  },
+  {
+    "id": "item_wisdom_fruit",
+    "name": "Fruto de Sabiduría",
+    "description": "Concede +65 EXP a un monstruo elegido desde la Mochila.",
+    "effect": "grant_xp",
+    "power": 65,
+    "buyPrice": 45,
+    "sellPrice": 22
   }
 ]

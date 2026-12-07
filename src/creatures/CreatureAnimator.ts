@@ -180,27 +180,47 @@ export class CreatureAnimator {
     let wingFlap = 0;
     let haloSpeed = 1.2;
 
-    const isHeavy = this.rigId === 'mossback' || this.rigId === 'stoneclaw';
-    const isFloating = this.rigId === 'wispkin';
-    const isAquatic = this.rigId === 'aquafin';
-    const isQuadruped = this.rigId === 'thornbeast' || this.rigId === 'mossback';
+    const isHeavy = this.rigId === 'mossback' || this.rigId === 'stoneclaw' || this.rigId === 'scarab';
+    const isFloating = this.rigId === 'wispkin' || this.rigId === 'avian';
+    const isAquatic = this.rigId === 'aquafin' || this.rigId === 'serpent';
+    const isLamia = this.rigId === 'lamia';
+    const isQuadruped = this.rigId === 'thornbeast' || this.rigId === 'mossback' || this.rigId === 'scarab';
 
-    const speciesCadence = isHeavy ? 0.72 : isFloating ? 0.92 : this.rigId === 'emberling' ? 1.2 : 1.08;
+    const speciesCadence = isHeavy
+      ? 0.72
+      : isLamia
+        ? 0.92
+        : isFloating
+          ? 0.96
+          : this.rigId === 'emberling'
+            ? 1.2
+            : 1.08;
     const w = t * 3.2 * tempo * speciesCadence;
 
     switch (this.state) {
       case 'idle': {
         const breath = Math.sin(w);
-        if (isFloating) {
-          bodyY = Math.sin(w * 0.95) * 0.14 * bounce;
-          bodyRoll = Math.sin(w * 0.55) * 0.1;
+        if (isLamia) {
+          bodyY = Math.sin(w * 0.9) * 0.032 * bounce;
+          bodyRoll = Math.sin(w * 0.6) * 0.075;
+          bodyYaw = Math.sin(w * 0.6 + 0.55) * 0.11;
+          bodyPitch = lean * 0.35 + Math.cos(w * 0.9) * 0.03;
+          headRoll = -bodyRoll * 0.65 + Math.sin(w * 0.42) * 0.055;
+          armL = -0.12 + Math.sin(w * 0.6) * 0.11;
+          armR = 0.08 - Math.sin(w * 0.6) * 0.1;
+          armSpread = 0.05 + Math.sin(w * 1.2) * 0.035;
+          tailBaseYaw = Math.sin(w * 1.1) * 0.24;
+          wingFlap = Math.sin(w * 1.1) * 0.09;
+        } else if (isFloating) {
+          bodyY = Math.sin(w * 0.95) * (this.rigId === 'avian' ? 0.1 : 0.14) * bounce;
+          bodyRoll = Math.sin(w * 0.55) * 0.09;
           bodyPitch = lean + Math.cos(w * 0.7) * 0.06;
-          wingFlap = Math.sin(w * 1.4) * 0.25;
+          wingFlap = Math.sin(w * (this.rigId === 'avian' ? 2.1 : 1.4)) * (this.rigId === 'avian' ? 0.42 : 0.25);
           haloSpeed = 1.4;
         } else if (isAquatic) {
-          bodyY = Math.sin(w * 1.1) * 0.045 * bounce;
-          bodyYaw = Math.sin(w * 0.9) * 0.09;
-          tailBaseYaw = Math.sin(w * 1.6) * 0.34;
+          bodyY = Math.sin(w * 1.1) * (this.rigId === 'serpent' ? 0.09 : 0.045) * bounce;
+          bodyYaw = Math.sin(w * 0.9) * (this.rigId === 'serpent' ? 0.15 : 0.09);
+          tailBaseYaw = Math.sin(w * 1.6) * (this.rigId === 'serpent' ? 0.44 : 0.34);
           wingFlap = Math.sin(w * 1.6) * 0.28;
         } else if (isHeavy) {
           bodyY = Math.abs(breath) * 0.025 * bounce;
@@ -233,11 +253,21 @@ export class CreatureAnimator {
         const c = Math.cos(cycle);
         const stride = (isRun ? 0.68 : 0.44) * (isHeavy ? 0.75 : 1.0);
 
-        if (isFloating) {
+        if (isLamia) {
+          bodyY = Math.abs(s) * (isRun ? 0.06 : 0.032) * bounce;
+          bodyPitch = lean * 0.45 + (isRun ? 0.15 : 0.07);
+          bodyRoll = s * 0.085;
+          bodyYaw = c * (isRun ? 0.18 : 0.12);
+          armL = -s * stride * 0.55 - 0.1;
+          armR = s * stride * 0.55 - 0.1;
+          armSpread = 0.08;
+          tailBaseYaw = -s * (isRun ? 0.46 : 0.32);
+          wingFlap = c * 0.14;
+        } else if (isFloating) {
           bodyY = 0.06 + Math.sin(cycle * 0.5) * 0.11;
           bodyPitch = lean + (isRun ? 0.28 : 0.16);
           bodyRoll = Math.sin(cycle * 0.4) * 0.12;
-          wingFlap = Math.sin(cycle * 0.9) * 0.42;
+          wingFlap = Math.sin(cycle * (this.rigId === 'avian' ? 1.4 : 0.9)) * (this.rigId === 'avian' ? 0.68 : 0.42);
           haloSpeed = isRun ? 3.4 : 2.2;
         } else if (isAquatic) {
           bodyY = 0.03 + Math.abs(s) * 0.07;
@@ -427,12 +457,16 @@ export class CreatureAnimator {
     }
 
     if (parts.leftArm) {
-      parts.leftArm.rotation.x = lerp(parts.leftArm.rotation.x, armL, damp);
-      parts.leftArm.rotation.z = lerp(parts.leftArm.rotation.z, -armSpread, damp);
+      const restX = (parts.leftArm.userData.restRotX as number) ?? 0;
+      const restZ = (parts.leftArm.userData.restRotZ as number) ?? 0;
+      parts.leftArm.rotation.x = lerp(parts.leftArm.rotation.x, restX + armL, damp);
+      parts.leftArm.rotation.z = lerp(parts.leftArm.rotation.z, restZ - armSpread, damp);
     }
     if (parts.rightArm) {
-      parts.rightArm.rotation.x = lerp(parts.rightArm.rotation.x, armR, damp);
-      parts.rightArm.rotation.z = lerp(parts.rightArm.rotation.z, armSpread, damp);
+      const restX = (parts.rightArm.userData.restRotX as number) ?? 0;
+      const restZ = (parts.rightArm.userData.restRotZ as number) ?? 0;
+      parts.rightArm.rotation.x = lerp(parts.rightArm.rotation.x, restX + armR, damp);
+      parts.rightArm.rotation.z = lerp(parts.rightArm.rotation.z, restZ + armSpread, damp);
     }
     if (parts.leftLeg) {
       parts.leftLeg.rotation.x = lerp(parts.leftLeg.rotation.x, legL, damp);
@@ -450,9 +484,11 @@ export class CreatureAnimator {
     // Multi-segment articulated tail wave
     for (let i = 0; i < parts.tailSegments.length; i++) {
       const seg = parts.tailSegments[i];
-      const wave = Math.sin(t * 5.2 * tempo - i * 0.85) * (isAquatic ? 0.34 : 0.22);
-      seg.rotation.y = lerp(seg.rotation.y, tailBaseYaw * (0.65 + i * 0.25) + wave, damp);
-      seg.rotation.x = lerp(seg.rotation.x, tailBasePitch + Math.cos(t * 4.0 - i * 0.6) * 0.08, damp);
+      const restTailY = (seg.userData.restRotY as number) ?? 0;
+      const waveAmp = isLamia ? 0.24 : isAquatic ? 0.34 : 0.22;
+      const wave = Math.sin(t * 5.2 * tempo - i * 0.85) * waveAmp;
+      seg.rotation.y = lerp(seg.rotation.y, restTailY + tailBaseYaw * (0.65 + i * 0.25) + wave, damp);
+      seg.rotation.x = lerp(seg.rotation.x, tailBasePitch + Math.cos(t * 4.0 - i * 0.6) * (isLamia ? 0.03 : 0.08), damp);
     }
 
     // Fins / floating crystal wings

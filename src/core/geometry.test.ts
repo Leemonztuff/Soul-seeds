@@ -24,6 +24,7 @@ import {
 import { generateRockCatalog, ROCK_FAMILIES } from '../gen/rocks';
 import { buildLpcSpriteFrameMap, LPC_DIRECTION_ROWS } from '../gen/lpcSprites';
 import {
+  configureDirectGlbTextureLoader,
   createCabin,
   createLogBridge,
   createShed,
@@ -32,7 +33,9 @@ import {
   createWoodshed,
   type CabinVariant,
 } from '../gen/buildings';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buildOceanGeometry, buildRiverRibbonGeometry } from '../render/water';
+import { createSailboatRig3D, createWoodenPier3D } from '../gen/voyage';
 import type { GeneratedTextures } from '../gen/textures';
 
 function makeDummyGeneratedTextures(): GeneratedTextures {
@@ -296,6 +299,22 @@ test('3 cabin variants, 5 outdoor structures, and 13 props pass Object3D validat
 
   assert.ok(typeof createGatherableProp === 'function');
   assert.ok(typeof createCampfire === 'function');
+
+  // Validate wooden pier and sailboat rig meshes
+  const pier = createWoodenPier3D(10.2, 2.9, 0.22, genTex, dummyToonFactory);
+  const boat = createSailboatRig3D(genTex, dummyToonFactory);
+  for (const obj of [pier.group, boat.group]) {
+    const resList = validateObject3D(obj, {
+      forbidDoubleSide: true,
+      checkNormals: true,
+      checkUVRange: false,
+    });
+    assert.ok(resList.length > 0);
+    for (const r of resList) {
+      assert.deepEqual(r.errors, [], `${obj.name}/${r.name}: ${r.errors.join('; ')}`);
+      assert.equal(r.stats.doubleSideMaterial, false);
+    }
+  }
 });
 
 test('river ribbon geometry has upward +Y outward normals and zero inverted triangles', () => {
@@ -361,4 +380,60 @@ test('zero THREE.DoubleSide material hacks remain anywhere in src/', () => {
   };
   walk(root);
   assert.deepEqual(violations, [], `DoubleSide hacks found:\n${violations.join('\n')}`);
+});
+
+test('GLB loader decodes embedded EXT_texture_webp bufferViews directly without blob URLs or fetch', async () => {
+  const glbBytes = fs.readFileSync(path.join(process.cwd(), 'public/assets/hause.glb'));
+  const arrayBuffer = glbBytes.buffer.slice(glbBytes.byteOffset, glbBytes.byteOffset + glbBytes.byteLength);
+
+  const origCreateObjectURL = URL.createObjectURL;
+  const origFetch = globalThis.fetch;
+  const origCreateImageBitmap = globalThis.createImageBitmap;
+  let createObjectUrlCalls = 0;
+  let fetchCalls = 0;
+  let decodedMimeTypes: string[] = [];
+
+  URL.createObjectURL = () => {
+    createObjectUrlCalls += 1;
+    throw new Error('Unexpected URL.createObjectURL call');
+  };
+  globalThis.fetch = async () => {
+    fetchCalls += 1;
+    throw new Error('Unexpected fetch call');
+  };
+  globalThis.createImageBitmap = (async (source: ImageBitmapSource) => {
+    assert.ok(source instanceof Blob);
+    decodedMimeTypes.push(source.type);
+    return {
+      width: 4,
+      height: 4,
+      close() {},
+    } as ImageBitmap;
+  }) as typeof createImageBitmap;
+
+  try {
+    const loader = configureDirectGlbTextureLoader(new GLTFLoader());
+    const gltf = await loader.parseAsync(arrayBuffer, '/assets/');
+
+    assert.equal(createObjectUrlCalls, 0);
+    assert.equal(fetchCalls, 0);
+    assert.deepEqual(decodedMimeTypes, ['image/webp', 'image/webp', 'image/webp']);
+
+    let foundMap = false;
+    gltf.scene.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const mat = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
+        if (mat.map) {
+          foundMap = true;
+          assert.equal(mat.map.flipY, false);
+          assert.equal(mat.map.userData.mimeType, 'image/webp');
+        }
+      }
+    });
+    assert.ok(foundMap, 'Expected decoded baseColorTexture map on hause.glb mesh');
+  } finally {
+    URL.createObjectURL = origCreateObjectURL;
+    globalThis.fetch = origFetch;
+    globalThis.createImageBitmap = origCreateImageBitmap;
+  }
 });

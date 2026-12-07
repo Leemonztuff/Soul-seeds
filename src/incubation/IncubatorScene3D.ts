@@ -124,10 +124,18 @@ export function createIncubatorStage3D(
     camera,
     update: ({ aspect: nextAspect, temperature, phase, phaseProgress, hatchedMonster, elapsedSec, dt }) => {
       const safeDt = Math.max(0.001, Math.min(0.1, dt ?? 1 / 60));
-      const effectiveHalfH = nextAspect < 1.0 ? halfH * 1.18 : halfH;
+      const isPortrait = nextAspect < 1.0;
+      const isCutscene = phase === 'incubating' || phase === 'hatching';
+      const effectiveHalfH = isPortrait
+        ? Math.max(halfH * 1.18, 1.75 / Math.max(0.38, nextAspect))
+        : phase === 'done'
+          ? halfH * 0.94
+          : halfH;
       const effectiveHalfW = effectiveHalfH * nextAspect;
-      const xShift = nextAspect >= 1.0 ? effectiveHalfW * 0.16 : 0;
-      const yShift = nextAspect < 1.0 ? -effectiveHalfH * 0.56 : 0;
+      const xShift = isPortrait ? 0 : effectiveHalfW * 0.22;
+      const yShift = isPortrait
+        ? -effectiveHalfH * (isCutscene ? 0.18 : 0.5)
+        : 0;
       camera.left = -effectiveHalfW + xShift;
       camera.right = effectiveHalfW + xShift;
       camera.top = effectiveHalfH + yShift;

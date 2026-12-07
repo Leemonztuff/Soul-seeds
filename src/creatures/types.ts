@@ -8,6 +8,10 @@ export type CreatureRigId =
   | 'stoneclaw'
   | 'wispkin'
   | 'thornbeast'
+  | 'avian'
+  | 'serpent'
+  | 'scarab'
+  | 'lamia'
   | 'summoner';
 
 export type CreatureAnimState =

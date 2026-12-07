@@ -17,6 +17,19 @@ export const SIGNATURE_CREATURE_IDS: readonly Exclude<CreatureRigId, 'summoner'>
   'thornbeast',
 ] as const;
 
+export const ALL_MONSTER_RIG_IDS: readonly Exclude<CreatureRigId, 'summoner'>[] = [
+  'emberling',
+  'mossback',
+  'aquafin',
+  'stoneclaw',
+  'wispkin',
+  'thornbeast',
+  'avian',
+  'serpent',
+  'scarab',
+  'lamia',
+] as const;
+
 const SPECIES_TO_RIG: Record<string, CreatureRigId> = {
   // 6 Signature Overhaul Creatures
   emberling: 'emberling',
@@ -25,17 +38,34 @@ const SPECIES_TO_RIG: Record<string, CreatureRigId> = {
   stoneclaw: 'stoneclaw',
   wispkin: 'wispkin',
   thornbeast: 'thornbeast',
-  // Legacy / extended species mapped cleanly to matching anatomical families
+  // Extended species mapped across all 9 creature rigs
   cindefox: 'emberling',
+  sproutimp: 'emberling',
   pyrohorn: 'thornbeast',
-  magmagolem: 'stoneclaw',
   breezefawn: 'thornbeast',
-  mossowl: 'wispkin',
-  thornback: 'mossback',
+  ashjackal: 'thornbeast',
+  magmagolem: 'stoneclaw',
+  basaltusk: 'stoneclaw',
+  frostgolem: 'stoneclaw',
+  mossowl: 'avian',
+  auradrake: 'avian',
+  suncrest: 'avian',
+  galehawk: 'avian',
+  glacierwing: 'avian',
+  cinderwyrm: 'serpent',
+  fernviper: 'serpent',
+  tidalwyrm: 'serpent',
+  thornback: 'scarab',
+  abyssshell: 'scarab',
+  forgebeetle: 'scarab',
+  barkscarab: 'scarab',
+  pearlcrab: 'scarab',
   tidefrog: 'aquafin',
+  kelptoad: 'aquafin',
   coralwisp: 'wispkin',
-  abyssshell: 'mossback',
-  auradrake: 'wispkin',
+  lampdjinn: 'wispkin',
+  petalwisp: 'wispkin',
+  lamia: 'lamia',
   summoner: 'summoner',
 };
 
@@ -56,8 +86,9 @@ export function resolveCreatureRigId(
     case 'golem':
       return 'stoneclaw';
     case 'wisp':
-    case 'avian':
       return 'wispkin';
+    case 'avian':
+      return 'avian';
     case 'horned':
       return 'thornbeast';
     default:
@@ -79,6 +110,14 @@ export function resolveAmbientVfxKind(rigId: CreatureRigId, element: ElementFami
       return 'magic';
     case 'thornbeast':
       return 'dust';
+    case 'avian':
+      return element === 'ignis' ? 'embers' : element === 'aqua' || element === 'wind' ? 'water' : 'leaves';
+    case 'serpent':
+      return element === 'ignis' ? 'embers' : element === 'aqua' ? 'water' : 'leaves';
+    case 'scarab':
+      return element === 'ignis' ? 'embers' : element === 'aqua' ? 'water' : 'rock';
+    case 'lamia':
+      return element === 'aqua' ? 'water' : element === 'ignis' ? 'embers' : 'magic';
     case 'summoner':
       return null;
     default:
@@ -90,8 +129,8 @@ export function resolveAmbientVfxKind(rigId: CreatureRigId, element: ElementFami
 }
 
 export function resolveSkillVfxKind(element: ElementFamily, rigId: CreatureRigId): VfxKind {
-  if (rigId === 'stoneclaw') return 'rock';
-  if (rigId === 'wispkin') return 'magic';
+  if (rigId === 'stoneclaw' || rigId === 'scarab') return element === 'aqua' ? 'water' : 'rock';
+  if (rigId === 'wispkin' || rigId === 'lamia') return 'magic';
   if (element === 'ignis') return 'embers';
   if (element === 'aqua') return 'water';
   if (element === 'sylva') return 'leaves';
@@ -247,6 +286,23 @@ const SPECIES_RARITY: Record<string, MonsterRarityLabel> = {
   magmagolem: 'Rara',
   abyssshell: 'Rara',
   auradrake: 'Épica',
+  ashjackal: 'Poco común',
+  forgebeetle: 'Poco común',
+  cinderwyrm: 'Rara',
+  suncrest: 'Épica',
+  lampdjinn: 'Rara',
+  basaltusk: 'Épica',
+  fernviper: 'Poco común',
+  petalwisp: 'Rara',
+  barkscarab: 'Poco común',
+  galehawk: 'Rara',
+  sproutimp: 'Común',
+  glacierwing: 'Rara',
+  tidalwyrm: 'Rara',
+  kelptoad: 'Poco común',
+  frostgolem: 'Épica',
+  pearlcrab: 'Poco común',
+  lamia: 'Rara',
 };
 
 export function resolveSpeciesRarity(

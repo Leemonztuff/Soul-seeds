@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {
+  ALL_MONSTER_RIG_IDS,
   CreatureAnimator,
   SIGNATURE_CREATURE_IDS,
   computePersonalityPosture,
@@ -12,7 +13,7 @@ import {
   resolveSpeciesRarity,
   type CreatureAnimState,
 } from './index';
-import { getMonsterSpecies } from '../monsters/MonsterDatabase';
+import { getAllMonsterSpecies, getMonsterSpecies } from '../monsters/MonsterDatabase';
 import { createMonsterInstance } from '../monsters/MonsterFactory';
 import { resolveIncubationSpeciesId } from '../incubation/IncubationSystem';
 import { createNewGameState } from '../core/GameState';
@@ -261,4 +262,77 @@ test('tactical combat emits visual events on move and summon with matching speci
   const summonedUnit = cs.units.find((u) => u.sourceMonsterId === starter.id);
   assert.ok(summonedUnit);
   assert.equal(summonedUnit.speciesId, 'emberling');
+});
+
+test('all 10 monster 3D rigs (including avian, serpent, scarab, lamia) and all 33 species build cleanly without DoubleSide', () => {
+  const grad = makeDummyToonGradient();
+  const allSpecies = getAllMonsterSpecies();
+  assert.ok(allSpecies.length >= 33, `Expected at least 33 species, got ${allSpecies.length}`);
+
+  const representativeByRig = new Map<string, string>();
+  for (const sp of allSpecies) {
+    const rigId = resolveCreatureRigId(sp.id, sp.archetype);
+    assert.ok(ALL_MONSTER_RIG_IDS.includes(rigId as (typeof ALL_MONSTER_RIG_IDS)[number]), `Unexpected rig ${rigId} for ${sp.id}`);
+    assert.ok(resolveSpeciesRarity(sp.id, false).length > 0);
+    for (const cIdx of sp.paletteColors) {
+      assert.ok(cIdx >= 0 && cIdx < 64, `Invalid palette index ${cIdx} on ${sp.id}`);
+    }
+    if (!representativeByRig.has(rigId)) {
+      representativeByRig.set(rigId, sp.id);
+    }
+  }
+
+  for (const rigId of ALL_MONSTER_RIG_IDS) {
+    const speciesId = representativeByRig.get(rigId);
+    assert.ok(speciesId, `Missing species mapped to rig ${rigId}`);
+    const species = getMonsterSpecies(speciesId)!;
+    const inst = createMonsterInstance({
+      speciesId: species.id,
+      level: 2,
+      incubationHistory: {
+        seedId: 'seed_test',
+        seedName: 'Test',
+        temperature: 5,
+        solutionsUsed: [],
+        rngSeed: 77,
+        incubatedAtDay: 1,
+        mutation: {
+          occurred: false,
+          variantName: null,
+          statBoostSummary: 'Sin mutación',
+          grantedSkillId: null,
+          colorTintIndex: null,
+        },
+      },
+    });
+    const creature = createCreatureInstance3D(profileFromMonsterInstance(inst, species, 1.0), grad);
+    assert.ok(creature.parts.eyes.length >= 2, `${rigId} (${speciesId}) needs >= 2 expressive eyes`);
+
+    let meshCount = 0;
+    creature.group.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        meshCount++;
+        const mesh = obj as THREE.Mesh;
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const m of mats) {
+          assert.notEqual(m.side, THREE.DoubleSide, `${rigId} must never use THREE.DoubleSide`);
+        }
+      }
+    });
+    assert.ok(meshCount >= 8, `${rigId} should have >= 8 meshes (got ${meshCount})`);
+
+    if (rigId === 'lamia') {
+      assert.ok(meshCount >= 24, `lamia rig should have rich feminine & serpentine detail (got ${meshCount})`);
+      assert.equal(creature.parts.tailSegments.length, 5, 'lamia should have 5 articulated serpent tail segments');
+      assert.ok(creature.parts.leftArm && creature.parts.rightArm, 'lamia should have both articulated arms');
+    }
+
+    creature.triggerAction('attack', true);
+    creature.update(0.04);
+    creature.triggerAction('special', true);
+    creature.update(0.04);
+    creature.dispose();
+  }
+
+  grad.dispose();
 });

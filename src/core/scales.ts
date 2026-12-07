@@ -39,6 +39,10 @@ export const CREATURE_BASE_SCALE: Record<CreatureRigId, number> = {
   thornbeast: 1.18,  // 1.05 * 1.18 = 1.24 m (bestia cuadrúpeda robusta)
   wispkin: 1.04,     // 1.42 * 1.04 = 1.48 m (espíritu flotante)
   stoneclaw: 1.34,   // 1.18 * 1.34 = 1.58 m (gólem acorazado ancho)
+  avian: 1.08,       // 1.25 * 1.08 = 1.35 m (ave/draco alado)
+  serpent: 1.12,     // 1.18 * 1.12 = 1.32 m (sierpe elemental sinuosa)
+  scarab: 1.10,      // 1.06 * 1.10 = 1.17 m (escarabajo/crustáceo acorazado)
+  lamia: 1.06,       // 1.55 * 1.06 = 1.64 m (mitad mujer mitad serpiente grácil)
 };
 
 export const CREATURE_CONTEXT_MULTIPLIER = {
@@ -55,14 +59,14 @@ export function getNormalizedCreatureScale(
   return Number((CREATURE_BASE_SCALE[rigId] * CREATURE_CONTEXT_MULTIPLIER[context]).toFixed(3));
 }
 
-/** Dimensiones máximas normalizadas (metros) para edificios y monumentos GLB. */
+/** Dimensiones máximas normalizadas (metros) para edificios y monumentos GLB, calibradas con puertas (~2.15–2.25 m) coherentes con el sprite humano de 1.72 m. */
 export const BUILDING_TARGET_MAX_DIM = {
-  cabin: 5.4,
-  northResidence: 5.2,
-  eastForge: 5.0,
-  eastSoulTrainer: 4.9,
-  southLantern: 2.85,
-  coastalLighthouse: 9.0,
+  cabin: 7.8,
+  northResidence: 8.6,
+  eastForge: 7.8,
+  eastSoulTrainer: 2.1,
+  southLantern: 3.2,
+  coastalLighthouse: 18.0,
 } as const;
 
 export const COMBAT_GRID_METRICS = {

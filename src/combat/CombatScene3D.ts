@@ -25,6 +25,7 @@ export interface CombatScene3DController {
     dt?: number,
   ) => void;
   updateCamera: (aspect: number, yawDelta: number, zoomDelta: number) => void;
+  setTimeMood: (skyColor: THREE.Color, nightFactor: number) => void;
   pickTileAtNdc: (ndcX: number, ndcY: number) => { gx: number; gz: number } | null;
   dispose: () => void;
 }
@@ -81,6 +82,8 @@ export function createCombatScene3D(genTex: GeneratedTextures, aspect: number): 
   const rimLight = new THREE.DirectionalLight(paletteHex(ROLES.uiBlue), 0.72);
   rimLight.position.set(-14, 14, -14);
   scene.add(rimLight);
+  const baseCombatBg = makePaletteThreeColor(ROLES.nightSky);
+  const dayCombatBg = makePaletteThreeColor(ROLES.hemiNightSky);
 
   const arenaGroup = new THREE.Group();
   scene.add(arenaGroup);
@@ -548,6 +551,15 @@ export function createCombatScene3D(genTex: GeneratedTextures, aspect: number): 
           beaconCache.delete(key);
         }
       }
+    },
+    setTimeMood: (skyColor, nightFactor) => {
+      const n = Math.max(0, Math.min(1, nightFactor));
+      const bg = scene.background as THREE.Color;
+      bg.copy(dayCombatBg).lerp(skyColor, 0.35).lerp(baseCombatBg, 0.35 + n * 0.55);
+      (scene.fog as THREE.FogExp2).color.copy(bg);
+      sun.intensity = 1.85 - n * 0.42;
+      hemi.intensity = 1.18 - n * 0.22;
+      rimLight.intensity = 0.65 + n * 0.35;
     },
     pickTileAtNdc: (ndcX, ndcY) => {
       ndcVec.set(ndcX, ndcY);

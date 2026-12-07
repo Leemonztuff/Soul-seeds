@@ -62,7 +62,7 @@ export function createRenderPipeline(container: HTMLElement): RenderPipeline {
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.setPixelRatio(1);
   renderer.shadowMap.enabled = !isSoftwareGl;
-  renderer.shadowMap.type = THREE.BasicShadowMap;
+  renderer.shadowMap.type = isSoftwareGl ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
 
   renderer.domElement.className = 'pixelated';
   renderer.domElement.style.width = '100%';
@@ -77,9 +77,9 @@ export function createRenderPipeline(container: HTMLElement): RenderPipeline {
 
   const computeInternalDims = (vw: number, vh: number, halfRes: boolean) => {
     const aspect = Math.max(0.4, Math.min(2.4, vw / Math.max(1, vh)));
-    const baseW = halfRes ? 280 : aspect > 1.1 ? 560 : 380;
-    const w = Math.max(220, Math.min(640, baseW));
-    const h = Math.max(240, Math.round(w / aspect));
+    const baseW = halfRes ? (aspect > 1.1 ? 560 : 380) : aspect > 1.1 ? 820 : 540;
+    const w = Math.max(300, Math.min(920, baseW));
+    const h = Math.max(320, Math.round(w / aspect));
     return { w, h };
   };
 

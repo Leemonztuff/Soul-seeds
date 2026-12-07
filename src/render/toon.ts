@@ -21,8 +21,8 @@ export function getIndexedShadowColor(paletteIdx: number): THREE.Color {
 
 export function configurePixelSunLight(sun: THREE.DirectionalLight): void {
   sun.castShadow = true;
-  sun.shadow.mapSize.width = 512;
-  sun.shadow.mapSize.height = 512;
+  sun.shadow.mapSize.width = 1024;
+  sun.shadow.mapSize.height = 1024;
   sun.shadow.camera.near = 2;
   sun.shadow.camera.far = 75;
   const bound = 24;
@@ -30,6 +30,6 @@ export function configurePixelSunLight(sun: THREE.DirectionalLight): void {
   sun.shadow.camera.right = bound;
   sun.shadow.camera.top = bound;
   sun.shadow.camera.bottom = -bound;
-  sun.shadow.bias = -0.0012;
-  sun.shadow.normalBias = 0.04;
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.025;
 }

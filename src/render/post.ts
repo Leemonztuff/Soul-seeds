@@ -29,10 +29,10 @@ export function createPostProcessRig(lutData?: Lut64Data): PostProcessRig {
       tDiffuse: { value: null },
       tLut: { value: lutTexture },
       uTexelSize: { value: new THREE.Vector2(1 / 420, 1 / 746) },
-      uWarmth: { value: 0.4 },
+      uWarmth: { value: 0.45 },
       uNight: { value: 0.0 },
       uEnabled: { value: 1.0 },
-      uDitherStrength: { value: 0.25 },
+      uDitherStrength: { value: 0.06 },
     },
     depthTest: false,
     depthWrite: false,
@@ -65,6 +65,15 @@ export function createPostProcessRig(lutData?: Lut64Data): PostProcessRig {
         return mix(lo, hi, step(vec3(0.0031308), c));
       }
 
+      vec3 acesSoft(vec3 x) {
+        const float a = 2.51;
+        const float b = 0.03;
+        const float c = 2.43;
+        const float d = 0.59;
+        const float e = 0.14;
+        return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+      }
+
       float bayer4(vec2 p) {
         int x = int(mod(p.x, 4.0));
         int y = int(mod(p.y, 4.0));
@@ -88,7 +97,6 @@ export function createPostProcessRig(lutData?: Lut64Data): PostProcessRig {
       }
 
       void main() {
-        // Snap UV to low-res texel center so upscale stays crisp nearest-neighbor
         vec2 texelGrid = 1.0 / uTexelSize;
         vec2 pixCoord = floor(vUv * texelGrid);
         vec2 snappedUv = (pixCoord + 0.5) * uTexelSize;
@@ -96,7 +104,7 @@ export function createPostProcessRig(lutData?: Lut64Data): PostProcessRig {
         vec3 col = texture(tDiffuse, snappedUv).rgb;
 
         if (uEnabled > 0.5) {
-          // 8-tap radial + diagonal bloom halo on bright fire/window/lantern/orb pixels
+          // Soft luminous halo on fire, lanterns, crystals, and sunlit accents
           vec3 bloom = vec3(0.0);
           vec2 offsets[8];
           offsets[0] = vec2(uTexelSize.x, 0.0);
@@ -112,38 +120,45 @@ export function createPostProcessRig(lutData?: Lut64Data): PostProcessRig {
             float weight = i < 4 ? 1.0 : 0.65;
             vec3 s = texture(tDiffuse, snappedUv + offsets[i]).rgb;
             float l = dot(s, vec3(0.2126, 0.7152, 0.0722));
-            float mask = smoothstep(0.52, 0.90, l);
+            float mask = smoothstep(0.62, 0.98, l);
             bloom += s * mask * weight;
           }
-          col += bloom * mix(0.038, 0.095, uNight);
+          col += bloom * mix(0.032, 0.085, uNight);
 
-          // Richer saturation, subtle shadow contrast, and warm-day/cool-night grading
+          // Filmic shoulder preserves warm highlights & clean shadow detail
+          col = acesSoft(col * 1.06);
+
+          // Vibrant, serene saturation & warm-day / cool-twilight harmony
           float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-          col = mix(vec3(luma), col, mix(1.16, 1.08, uNight));
-          col = clamp(col * 1.03 - 0.008, 0.0, 1.0);
-          vec3 warmTint = vec3(1.05, 1.00, 0.92);
-          vec3 nightTint = vec3(0.89, 0.94, 1.10);
-          col *= mix(warmTint, nightTint, uNight * 0.85);
-          col += vec3(0.018, 0.009, -0.004) * uWarmth * (1.0 - uNight);
+          col = mix(vec3(luma), col, mix(1.13, 1.06, uNight));
 
-          // Gentle atmospheric framing vignette
+          // Lift deep shadows subtly toward serene twilight-teal instead of crushed plum
+          float shadowMask = 1.0 - smoothstep(0.04, 0.34, luma);
+          vec3 shadowLift = mix(vec3(0.008, 0.015, 0.016), vec3(0.010, 0.014, 0.028), uNight);
+          col += shadowLift * shadowMask;
+
+          vec3 warmTint = vec3(1.03, 1.005, 0.95);
+          vec3 nightTint = vec3(0.90, 0.95, 1.08);
+          col *= mix(warmTint, nightTint, uNight * 0.85);
+          col += vec3(0.012, 0.007, -0.002) * uWarmth * (1.0 - uNight);
+
+          // Gentle atmospheric vignette
           float edgeDist = length(vUv - 0.5);
-          float vignette = smoothstep(0.95, 0.28, edgeDist);
-          col *= mix(0.86, 1.0, vignette);
+          float vignette = smoothstep(0.98, 0.30, edgeDist);
+          col *= mix(0.91, 1.0, vignette);
         }
 
         // Manual Linear -> sRGB conversion (outputColorSpace is LinearSRGBColorSpace)
         vec3 srgb = linearToSrgb(col);
 
-        // Bayer 4x4 ordered dither locked to low-res pixel grid
+        // Optional subtle palette harmony & ordered dither (controllable via F3)
         float bayer = bayer4(pixCoord) - 0.5;
-        vec3 dithered = clamp(srgb + bayer * (uDitherStrength * 0.12), 0.0, 1.0);
-
-        // Lookup nearest PALETTE_64 color in 64x64x64 OKLab 3D LUT
+        vec3 dithered = clamp(srgb + bayer * (uDitherStrength * 0.08), 0.0, 1.0);
         vec3 lutCoord = (floor(dithered * 63.0 + 0.5) + 0.5) / 64.0;
         vec3 quantized = texture(tLut, lutCoord).rgb;
+        float paletteBlend = clamp(uDitherStrength * 0.45, 0.0, 0.25);
 
-        fragColor = vec4(quantized, 1.0);
+        fragColor = vec4(mix(srgb, quantized, paletteBlend), 1.0);
       }
     `,
   });

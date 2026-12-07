@@ -5,7 +5,7 @@
     "family": "ignis",
     "familyLabel": "Ignis (Llama)",
     "description": "Semilla tibia con vetas anaranjadas. Resuena con temperaturas altas.",
-    "possibleCategories": ["Bestia Ígnea", "Espíritu de Brasa"],
+    "possibleCategories": ["Elemental de Fuego", "Espíritu de Brasa", "Titán Mineral"],
     "initialStats": {
       "hp": 42,
       "physicalAttack": 14,
@@ -23,12 +23,35 @@
     "incubationCost": 10
   },
   {
+    "id": "seed_ignis_forge",
+    "name": "Semilla Escoria Férrea",
+    "family": "ignis",
+    "familyLabel": "Ignis (Llama)",
+    "description": "Semilla metálica forjada con chispas. Origina bestias y escarabajos ígneos.",
+    "possibleCategories": ["Bestia Ígnea", "Escarabajo Forja", "Coloso Magma"],
+    "initialStats": {
+      "hp": 48,
+      "physicalAttack": 16,
+      "physicalDefense": 14,
+      "mentalDefense": 10,
+      "agility": 11,
+      "actionPower": 12,
+      "elementalPower": 13
+    },
+    "compatibleTemps": [4, 5, 6, 7, 8],
+    "rarity": "Poco común",
+    "discoveryInfo": "Hallada cerca de la fragua del pueblo y colinas áridas.",
+    "buyPrice": 52,
+    "sellPrice": 26,
+    "incubationCost": 18
+  },
+  {
     "id": "seed_ignis_solar",
     "name": "Semilla Núcleo Solar",
     "family": "ignis",
     "familyLabel": "Ignis (Llama)",
-    "description": "Núcleo cristalino ardiente capaz de gestar guardianes volcánicos.",
-    "possibleCategories": ["Coloso Magma", "Draco Áureo"],
+    "description": "Núcleo cristalino ardiente capaz de gestar guardianes volcánicos y sierpes.",
+    "possibleCategories": ["Sierpe Brasa", "Coloso Magma", "Draco Áureo"],
     "initialStats": {
       "hp": 52,
       "physicalAttack": 17,
@@ -46,12 +69,35 @@
     "incubationCost": 25
   },
   {
+    "id": "seed_ignis_phoenix",
+    "name": "Semilla Pluma Solar",
+    "family": "ignis",
+    "familyLabel": "Ignis (Llama)",
+    "description": "Reliquia incandescente que gesta aves solares, genios y colosos de basalto.",
+    "possibleCategories": ["Cresta Solar", "Genio Crisol", "Draco Áureo"],
+    "initialStats": {
+      "hp": 56,
+      "physicalAttack": 17,
+      "physicalDefense": 14,
+      "mentalDefense": 15,
+      "agility": 15,
+      "actionPower": 16,
+      "elementalPower": 20
+    },
+    "compatibleTemps": [6, 7, 8, 9],
+    "rarity": "Épica",
+    "discoveryInfo": "Recompensa de combates avanzados y senderos profundos.",
+    "buyPrice": 95,
+    "sellPrice": 48,
+    "incubationCost": 32
+  },
+  {
     "id": "seed_sylva_sprout",
     "name": "Semilla Brote Silvestre",
     "family": "sylva",
     "familyLabel": "Sylva (Raíz)",
     "description": "Semilla viva envuelta en hojas otoñales. Prefiere climas templados.",
-    "possibleCategories": ["Ciervo del Claro", "Ave del Bosque"],
+    "possibleCategories": ["Guardián Vegetal", "Ciervo del Claro", "Depredador Espinoso"],
     "initialStats": {
       "hp": 46,
       "physicalAttack": 12,
@@ -69,12 +115,35 @@
     "incubationCost": 10
   },
   {
+    "id": "seed_sylva_gale",
+    "name": "Semilla Pluma Alisia",
+    "family": "sylva",
+    "familyLabel": "Sylva (Raíz)",
+    "description": "Semilla alada que vibra con la brisa. Gesta aves del bosque y duendes ágiles.",
+    "possibleCategories": ["Ave del Bosque", "Halcón Alisio", "Duende Brote"],
+    "initialStats": {
+      "hp": 44,
+      "physicalAttack": 14,
+      "physicalDefense": 10,
+      "mentalDefense": 14,
+      "agility": 18,
+      "actionPower": 15,
+      "elementalPower": 14
+    },
+    "compatibleTemps": [3, 4, 5, 6, 7],
+    "rarity": "Poco común",
+    "discoveryInfo": "Flota en las colinas norteñas de la Pradera del Río.",
+    "buyPrice": 48,
+    "sellPrice": 24,
+    "incubationCost": 16
+  },
+  {
     "id": "seed_sylva_ancient",
     "name": "Semilla Raíz Ancestral",
     "family": "sylva",
     "familyLabel": "Sylva (Raíz)",
     "description": "Corteza milenaria con savia dorada. Gestación equilibrada y resistente.",
-    "possibleCategories": ["Bestia Acorazada", "Guardián Búho"],
+    "possibleCategories": ["Bestia Acorazada", "Escaraba Roble", "Víbora Helecho"],
     "initialStats": {
       "hp": 56,
       "physicalAttack": 14,
@@ -92,12 +161,35 @@
     "incubationCost": 25
   },
   {
+    "id": "seed_sylva_emerald",
+    "name": "Semilla Corazón Esmeralda",
+    "family": "sylva",
+    "familyLabel": "Sylva (Raíz)",
+    "description": "Gema botánica luminosa que despierta ninfas curativas y guardianes del bosque.",
+    "possibleCategories": ["Ninfa Pétalo", "Víbora Helecho", "Halcón Alisio"],
+    "initialStats": {
+      "hp": 54,
+      "physicalAttack": 15,
+      "physicalDefense": 14,
+      "mentalDefense": 18,
+      "agility": 16,
+      "actionPower": 16,
+      "elementalPower": 18
+    },
+    "compatibleTemps": [2, 3, 4, 5, 6],
+    "rarity": "Épica",
+    "discoveryInfo": "Se oculta más allá del puente, en el claro antiguo.",
+    "buyPrice": 88,
+    "sellPrice": 44,
+    "incubationCost": 30
+  },
+  {
     "id": "seed_aqua_dew",
     "name": "Semilla Rocío Azul",
     "family": "aqua",
     "familyLabel": "Aqua (Marea)",
     "description": "Cápsula húmeda perlada que germina mejor con temperaturas frías.",
-    "possibleCategories": ["Anfibio de Río", "Espíritu de Coral"],
+    "possibleCategories": ["Nadador de Marea", "Anfibio de Río", "Espíritu Arcano"],
     "initialStats": {
       "hp": 48,
       "physicalAttack": 10,
@@ -115,12 +207,35 @@
     "incubationCost": 10
   },
   {
+    "id": "seed_aqua_stream",
+    "name": "Semilla Corriente Clara",
+    "family": "aqua",
+    "familyLabel": "Aqua (Marea)",
+    "description": "Guijarro pulido por mareas rápidas. Gesta sierpes marinas, sapos y cangrejos.",
+    "possibleCategories": ["Sapo Alga", "Cangrejo Perla", "Sierpe Abisal"],
+    "initialStats": {
+      "hp": 52,
+      "physicalAttack": 13,
+      "physicalDefense": 14,
+      "mentalDefense": 15,
+      "agility": 14,
+      "actionPower": 14,
+      "elementalPower": 16
+    },
+    "compatibleTemps": [2, 3, 4, 5, 6],
+    "rarity": "Poco común",
+    "discoveryInfo": "Brilla junto a la desembocadura del río y la playa sur.",
+    "buyPrice": 50,
+    "sellPrice": 25,
+    "incubationCost": 16
+  },
+  {
     "id": "seed_aqua_abyss",
     "name": "Semilla Perla Abisal",
     "family": "aqua",
     "familyLabel": "Aqua (Marea)",
     "description": "Reliquia marina fría con reflejos violeta. Potencia la defensa y la magia.",
-    "possibleCategories": ["Coraza Abisal", "Draco Áureo"],
+    "possibleCategories": ["Coraza Abisal", "Espíritu de Coral", "Sierpe Abisal"],
     "initialStats": {
       "hp": 58,
       "physicalAttack": 12,
@@ -131,10 +246,33 @@
       "elementalPower": 17
     },
     "compatibleTemps": [1, 2, 3, 4],
+    "rarity": "Rara",
+    "discoveryInfo": "Premio de la Arena avanzada o hallazgo raro junto al faro.",
+    "buyPrice": 78,
+    "sellPrice": 39,
+    "incubationCost": 26
+  },
+  {
+    "id": "seed_aqua_glacier",
+    "name": "Semilla Cristal Glacial",
+    "family": "aqua",
+    "familyLabel": "Aqua (Marea)",
+    "description": "Prisma helado de la costa austral. Despierta aves glaciares y gólems de escarcha.",
+    "possibleCategories": ["Ala Glaciar", "Gólem Escarcha", "Cangrejo Perla"],
+    "initialStats": {
+      "hp": 60,
+      "physicalAttack": 14,
+      "physicalDefense": 16,
+      "mentalDefense": 19,
+      "agility": 13,
+      "actionPower": 16,
+      "elementalPower": 19
+    },
+    "compatibleTemps": [1, 2, 3, 4],
     "rarity": "Épica",
-    "discoveryInfo": "Premio de la Arena avanzada o hallazgo raro junto a la cascada.",
-    "buyPrice": 90,
-    "sellPrice": 45,
+    "discoveryInfo": "Se oculta frente al mar cerca del Faro Costero.",
+    "buyPrice": 92,
+    "sellPrice": 46,
     "incubationCost": 30
   }
 ]

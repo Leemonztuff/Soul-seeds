@@ -136,19 +136,26 @@ function makeDirtTile(seed: number): PixelCanvas {
 }
 
 function makeFlagstoneTile(seed: number): PixelCanvas {
-  const pc = new PixelCanvas(32, 32, RAMPS.roca_lado);
+  const pc = new PixelCanvas(32, 32, RAMPS.tierra);
+  const stonePalette = [
+    RAMPS.tierra[2],
+    RAMPS.playa[1],
+    RAMPS.playa[2],
+    RAMPS.abedul[2],
+    RAMPS.playa[3],
+  ];
   for (let y = 0; y < 32; y++) {
     for (let x = 0; x < 32; x++) {
       const w = worley2Periodic(x / 32, y / 32, 4, seed, 0.78);
       if (w.edge < 0.13) {
-        const grassPeek = hash2f(x, y, seed + 55) > 0.7;
-        pc.setIndex(x, y, grassPeek ? RAMPS.pasto[1] : RAMPS.roca_lado[0]);
+        const grassPeek = hash2f(x, y, seed + 55) > 0.64;
+        pc.setIndex(x, y, grassPeek ? RAMPS.pasto[1] : RAMPS.madera_cabana[2]);
       } else {
         const toneBias = w.cellId > 0.55 ? 1 : 0;
         const topRim = w.edge < 0.22 && (x + y) % 2 === 0;
         const glint = w.f1 < 0.16 && w.cellId > 0.7;
-        const idx = glint ? 4 : topRim ? 3 : 2 + toneBias;
-        pc.setPx(x, y, idx, RAMPS.campfireStone);
+        const idx = glint ? 4 : topRim ? 3 : 1 + toneBias;
+        pc.setIndex(x, y, stonePalette[idx]);
       }
     }
   }
@@ -374,6 +381,112 @@ function makeBeachTile(seed: number): PixelCanvas {
   return pc;
 }
 
+function makeSandstoneTile(seed: number): PixelCanvas {
+  const pc = new PixelCanvas(32, 32, RAMPS.roca_top);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const w = worley2Periodic(x / 32, y / 32, 4, seed, 0.8);
+      if (w.edge < 0.11) {
+        pc.setIndex(x, y, RAMPS.madera_clara[0]);
+      } else {
+        const idx = w.f1 < 0.2 ? 3 : w.cellId > 0.55 ? 2 : 1;
+        pc.setPx(x, y, idx, RAMPS.roca_top);
+      }
+    }
+  }
+  return pc;
+}
+
+function makeMesaOchreTile(seed: number): PixelCanvas {
+  const pc = new PixelCanvas(32, 32, RAMPS.tierra);
+  const rng = mulberry32(seed);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const n = fbm2Periodic(x / 32, y / 32, 4, seed, 3);
+      if (n > 0.68) {
+        pc.ditherPair(x, y, BAYER_GAP_MIXES.naranjaQuemado, 0.45);
+      } else {
+        const idx = n < 0.3 ? 0 : n < 0.52 ? 1 : 2;
+        pc.setPx(x, y, idx, RAMPS.tejas);
+      }
+    }
+  }
+  for (let i = 0; i < 10; i++) {
+    const px = Math.floor(rng() * 32);
+    const py = Math.floor(rng() * 32);
+    pc.setIndex(px, py, RAMPS.roca_top[1], true);
+  }
+  return pc;
+}
+
+function makeBasaltStoneTile(seed: number): PixelCanvas {
+  const pc = new PixelCanvas(32, 32, RAMPS.noche_cielo);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const w = worley2Periodic(x / 32, y / 32, 5, seed, 0.85);
+      if (w.edge < 0.1) {
+        pc.setIndex(x, y, RAMPS.fuego[1]);
+      } else {
+        const idx = w.cellId > 0.65 ? 2 : w.f1 < 0.28 ? 1 : 0;
+        pc.setPx(x, y, idx, RAMPS.roca_lado);
+      }
+    }
+  }
+  return pc;
+}
+
+function makeJungleMossTile(seed: number): PixelCanvas {
+  const pc = new PixelCanvas(32, 32, RAMPS.pino);
+  const rng = mulberry32(seed);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const n = fbm2Periodic(x / 32, y / 32, 4, seed, 3);
+      if (n > 0.64) {
+        pc.ditherPair(x, y, BAYER_GAP_MIXES.pinoCalido, 0.5);
+      } else {
+        const idx = n < 0.34 ? 0 : n < 0.56 ? 1 : 2;
+        pc.setPx(x, y, idx, RAMPS.pino);
+      }
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    const fx = Math.floor(rng() * 32);
+    const fy = Math.floor(rng() * 32);
+    pc.setIndex(fx, fy, rng() > 0.5 ? RAMPS.agua[3] : RAMPS.copa_rosa[2], true);
+  }
+  return pc;
+}
+
+function makeCoralSandTile(seed: number): PixelCanvas {
+  const pc = new PixelCanvas(32, 32, RAMPS.playa);
+  const rng = mulberry32(seed);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const n = fbm2Periodic(x / 32, y / 32, 5, seed, 3);
+      const idx = n > 0.58 ? 3 : n > 0.3 ? 2 : 1;
+      pc.setPx(x, y, idx, RAMPS.playa);
+    }
+  }
+  for (let i = 0; i < 12; i++) {
+    const sx = Math.floor(rng() * 32);
+    const sy = Math.floor(rng() * 32);
+    pc.setIndex(sx, sy, rng() > 0.5 ? RAMPS.copa_rosa[3] : ROLES.uiIvory, true);
+  }
+  return pc;
+}
+
+function makeCrystalTile(seed: number): PixelCanvas {
+  const pc = new PixelCanvas(32, 32, RAMPS.agua);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const w = worley2Periodic(x / 32, y / 32, 4, seed, 0.9);
+      const idx = w.edge < 0.14 ? 4 : w.cellId > 0.5 ? 3 : 2;
+      pc.setPx(x, y, idx, RAMPS.agua);
+    }
+  }
+  return pc;
+}
+
 function makeWaterWavesTile(seed: number): PixelCanvas {
   const pc = new PixelCanvas(32, 32, RAMPS.agua);
   for (let y = 0; y < 32; y++) {
@@ -557,14 +670,14 @@ function makeStarDecal(): PixelCanvas {
   return pc;
 }
 
-function makeToonGradient(steps = 4): THREE.DataTexture {
+export function makeToonGradient(steps = 4): THREE.DataTexture {
   const data = new Uint8Array(steps * 4);
-  const vals = steps === 3 ? [136, 202, 255] : [124, 178, 226, 255];
+  const vals = steps === 3 ? [154, 208, 255] : [148, 192, 228, 255];
   for (let i = 0; i < steps; i++) {
     const v = vals[i];
-    data[i * 4] = i === 0 ? Math.max(0, v - 8) : v;
-    data[i * 4 + 1] = v;
-    data[i * 4 + 2] = Math.min(255, v + (i === 0 ? 28 : i === 1 ? 10 : 0));
+    data[i * 4] = i === 0 ? Math.max(0, v - 4) : v;
+    data[i * 4 + 1] = i === 0 ? Math.min(255, v + 2) : v;
+    data[i * 4 + 2] = Math.min(255, v + (i === 0 ? 8 : i === 1 ? 3 : 0));
     data[i * 4 + 3] = 255;
   }
   const tex = new THREE.DataTexture(data, steps, 1, THREE.RGBAFormat);
@@ -624,6 +737,12 @@ export function generateAllTextureTiles(seed: number): GeneratedTextureTiles {
     campfireGlow: makeCampfireGlowDecal(),
     spark: makeSparkDecal(),
     star: makeStarDecal(),
+    sandstone: makeSandstoneTile(seed + 241),
+    mesaOchre: makeMesaOchreTile(seed + 251),
+    basaltStone: makeBasaltStoneTile(seed + 263),
+    jungleMoss: makeJungleMossTile(seed + 271),
+    coralSand: makeCoralSandTile(seed + 281),
+    crystalTile: makeCrystalTile(seed + 293),
   };
 
   // Pack into 512x512 atlas with 1px edge extrusion + 2px gutter between cells

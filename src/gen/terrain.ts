@@ -207,14 +207,18 @@ export function generateTerrain(
 
     const lighthouse = VILLAGE_LAYOUT.coastalLighthouse;
     const lighthouseDist = Math.hypot(x - lighthouse.x, z - lighthouse.z);
-    baseHeight += (1 - smoothstep(3.2, 8.0, lighthouseDist)) * 4.2;
+    const plateauWeight = 1 - smoothstep(5.2, 11.5, lighthouseDist);
+    const headlandHeight = 2.95;
+    baseHeight = baseHeight * (1 - plateauWeight) + headlandHeight * plateauWeight;
 
     const coastZ = coastlineAt(x);
     if (z >= coastZ) {
       return OCEAN_FLOOR_Y + (fbm2(x * 0.16, z * 0.16, seed + 741, 2) - 0.5) * 0.2;
     }
 
-    const beachBlend = 1 - smoothstep(0, 5.8, coastZ - z);
+    const rawBeachBlend = 1 - smoothstep(0, 5.8, coastZ - z);
+    const headlandShield = 1 - smoothstep(5.0, 9.6, lighthouseDist);
+    const beachBlend = rawBeachBlend * (1 - headlandShield * 0.92);
     return baseHeight * (1 - beachBlend) + 0.12 * beachBlend;
   };
 
@@ -329,8 +333,11 @@ export function generateTerrain(
       tileSize = 16;
     } else if (isPath(wx, wz)) {
       tileBuf = tileCanvases.flagstone;
+    } else if (lighthouseDistance < 6.4 + edgeJitter * 0.65) {
+      tileBuf = lighthouseDistance < 5.3 ? tileCanvases.rockTop : tileCanvases.rockSide;
+      tileSize = 16;
     } else if (coastDistance > -0.5 && coastDistance < 5.8) {
-      const rockyShore = lighthouseDistance < 9 || fbm2(wx * 0.22, wz * 0.22, seed + 746, 2) > 0.64;
+      const rockyShore = lighthouseDistance < 10.5 || fbm2(wx * 0.22, wz * 0.22, seed + 746, 2) > 0.64;
       tileBuf = rockyShore ? tileCanvases.rockTop : tileCanvases.beach;
       tileSize = rockyShore ? 16 : 32;
     } else if (r.dist < r.sample.halfWidth + 1.05 + edgeJitter * 0.4) {
@@ -338,7 +345,11 @@ export function generateTerrain(
       tileSize = 16;
     } else if (inPuddle) {
       tileBuf = tileCanvases.waterWaves;
-    } else if (dCamp < 2.2 + edgeJitter * 0.5 || dCabin < 3.0 + edgeJitter * 0.5 || dTraining < 2.2 + edgeJitter * 0.4) {
+    } else if (
+      dCamp < 2.2 + edgeJitter * 0.5 ||
+      dCabin < Math.max(VILLAGE_LAYOUT.cabin.halfW, VILLAGE_LAYOUT.cabin.halfD) + 0.55 + edgeJitter * 0.5 ||
+      dTraining < 2.2 + edgeJitter * 0.4
+    ) {
       tileBuf = tileCanvases.dirt;
     } else {
       const patch = fbm2(wx * 0.14, wz * 0.14, seed + 511, 2);
@@ -630,7 +641,7 @@ export function generateTerrain(
         rx - VILLAGE_LAYOUT.coastalLighthouse.x,
         rz - VILLAGE_LAYOUT.coastalLighthouse.z,
       );
-      if (isPath(rx, rz) || isNearAnyVillageStructure(rx, rz, 0.3) || lighthouseDist < 2.6) continue;
+      if (isPath(rx, rz) || isNearAnyVillageStructure(rx, rz, 0.8) || lighthouseDist < 6.5) continue;
       dummy.position.set(rx, getHeight(rx, rz) - 0.08, rz);
       dummy.rotation.set(0, coastRng() * Math.PI * 2, 0);
       const scale = 0.6 + coastRng() * 0.75;

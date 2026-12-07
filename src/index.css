@@ -1,11 +1,43 @@
 @import "tailwindcss";
 
 :root {
-  --font-pixel: "Pixelify Sans", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --ui-forest: #142a25;
-  --ui-paper: #f3efdf;
-  --ui-amber: #e4ad55;
-  --ui-line: rgba(235, 225, 194, 0.3);
+  /* Tipografía de Colección: Fraunces + Plus Jakarta Sans + JetBrains Mono */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Paleta Alquimia Botánica & Obsidiana Dorada (60-30-10) */
+  --ui-obsidian: #0f1619;
+  --ui-surface: #162126;
+  --ui-surface-glass: rgba(17, 27, 31, 0.92);
+  --ui-surface-elevated: #1e2d33;
+  --ui-surface-inset: #10191d;
+
+  --ui-cream: #f4ebd9;
+  --ui-mist: #c8c1b0;
+  --ui-muted: #8a9491;
+  --ui-border: rgba(229, 188, 122, 0.22);
+  --ui-border-strong: rgba(229, 188, 122, 0.48);
+
+  --ui-amber: #e5aa5c;
+  --ui-amber-bright: #f4cb87;
+  --ui-amber-deep: #b37133;
+  --ui-amber-ink: #17110b;
+  --ui-sage: #62a58b;
+  --ui-teal: #5ea0b8;
+  --ui-coral: #cf6b58;
+  --ui-plum: #9b7bb8;
+
+  /* Compatibilidad con variables legacy */
+  --ui-forest: var(--ui-surface);
+  --ui-paper: var(--ui-cream);
+  --ui-line: var(--ui-border);
+
+  /* Geometría y movimiento */
+  --ui-radius-panel: 16px;
+  --ui-radius-card: 11px;
+  --ui-radius-control: 9px;
+  --ui-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 * {
@@ -22,9 +54,9 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: var(--c10);
-  font-family: var(--font-pixel);
-  color: var(--c16);
+  background-color: var(--ui-obsidian);
+  font-family: var(--font-sans);
+  color: var(--ui-cream);
   touch-action: manipulation;
 }
 
@@ -34,7 +66,7 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--c0);
+  background-color: var(--ui-obsidian);
 }
 
 .fawndell-frame {
@@ -42,7 +74,7 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: var(--c34);
+  background-color: var(--ui-obsidian);
 }
 
 [data-testid="monster-seed-canvas"] {
@@ -50,131 +82,467 @@ body,
 }
 
 .ms-ui-layer {
-  color: var(--ui-paper);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  line-height: 1.35;
+  color: var(--ui-cream);
+  font-family: var(--font-sans);
+  line-height: 1.42;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ms-ui-layer h1,
+.ms-ui-layer h2,
+.ms-ui-layer h3,
+.ms-ui-layer .ms-display {
+  font-family: var(--font-display);
+  text-wrap: balance;
+  letter-spacing: -0.015em;
+}
+
+.ms-ui-layer .ms-mono,
+.ms-ui-layer .tabular-nums {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .ms-ui-layer button {
-  font: inherit;
+  font-family: var(--font-sans);
   line-height: 1.2;
-  border-radius: 12px;
+  border-radius: var(--ui-radius-control);
   touch-action: manipulation;
+  transition:
+    transform 160ms var(--ui-ease),
+    background-color 180ms var(--ui-ease),
+    border-color 180ms var(--ui-ease),
+    color 180ms var(--ui-ease),
+    box-shadow 200ms var(--ui-ease),
+    opacity 160ms var(--ui-ease);
+}
+
+.ms-ui-layer button:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .ms-ui-layer button:focus-visible,
 .ms-ui-layer input:focus-visible,
 .ms-ui-layer select:focus-visible {
-  outline: 3px solid var(--ui-amber);
+  outline: 2px solid var(--ui-amber);
   outline-offset: 2px;
 }
 
 .ms-ui-layer button:disabled {
-  filter: saturate(0.55);
+  opacity: 0.44;
+  cursor: not-allowed;
 }
 
+.ms-ui-layer input,
+.ms-ui-layer select {
+  border-radius: var(--ui-radius-control);
+  background-color: var(--ui-surface-inset);
+  color: var(--ui-cream);
+  border: 1px solid var(--ui-border-strong);
+  font-family: var(--font-sans);
+  transition: border-color 180ms var(--ui-ease), box-shadow 180ms var(--ui-ease);
+}
+
+.ms-ui-layer input:focus,
+.ms-ui-layer select:focus {
+  border-color: var(--ui-amber);
+  box-shadow: 0 0 0 2px rgba(229, 170, 92, 0.14);
+}
+
+.ms-ui-layer input::placeholder {
+  color: var(--ui-muted);
+}
+
+/* Superficie Grimoire principal — SIN backdrop-filter sobre WebGL */
 .ms-ui-layer .pixel-panel {
-  color: var(--ui-paper);
-  background-color: var(--ui-forest);
-  border: 1px solid var(--ui-line);
+  position: relative;
+  color: var(--ui-cream);
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, rgba(229, 170, 92, 0.085), transparent 62%),
+    linear-gradient(170deg, rgba(27, 40, 45, 0.96), rgba(16, 25, 29, 0.975));
+  border: 1px solid var(--ui-border-strong);
   border-image-source: none;
-  border-radius: 18px;
-  box-shadow: 0 16px 48px rgba(5, 15, 13, 0.36);
+  border-radius: var(--ui-radius-panel);
+  box-shadow:
+    0 22px 54px rgba(6, 11, 13, 0.62),
+    inset 0 0 0 1px rgba(244, 235, 217, 0.055),
+    inset 0 1px 0 rgba(244, 203, 135, 0.16);
   image-rendering: auto;
-  backdrop-filter: blur(16px);
+  animation: msPanelEnter 240ms var(--ui-ease) both;
 }
 
 .ms-ui-layer .hud-pill {
-  color: var(--ui-paper);
-  background: rgba(20, 42, 37, 0.88);
-  border: 1px solid var(--ui-line);
+  color: var(--ui-cream);
+  background:
+    radial-gradient(ellipse 100% 70% at 50% 0%, rgba(229, 170, 92, 0.07), transparent 68%),
+    linear-gradient(175deg, rgba(25, 37, 42, 0.93), rgba(16, 25, 29, 0.94));
+  border: 1px solid var(--ui-border);
   border-image-source: none;
-  border-radius: 14px;
+  border-radius: var(--ui-radius-card);
   image-rendering: auto;
-  box-shadow: 0 8px 24px rgba(5, 15, 13, 0.2);
+  box-shadow:
+    0 10px 26px rgba(6, 11, 13, 0.4),
+    inset 0 0 0 1px rgba(244, 235, 217, 0.04),
+    inset 0 1px 0 rgba(244, 203, 135, 0.12);
 }
 
 .ms-ui-layer .hud-circle-btn {
-  border: 1px solid var(--ui-line);
+  border: 1px solid var(--ui-border-strong);
   border-image-source: none;
   border-radius: 50%;
-  background: rgba(20, 42, 37, 0.92);
+  background: linear-gradient(175deg, rgba(28, 42, 47, 0.94), rgba(17, 26, 30, 0.96));
+  color: var(--ui-cream);
   image-rendering: auto;
+  cursor: pointer;
+  box-shadow:
+    0 8px 20px rgba(6, 11, 13, 0.36),
+    inset 0 1px 0 rgba(244, 203, 135, 0.12);
+}
+
+.ms-ui-layer .hud-circle-btn:hover {
+  border-color: var(--ui-amber);
+  background: linear-gradient(175deg, rgba(36, 54, 60, 0.96), rgba(22, 34, 39, 0.98));
+  color: var(--ui-amber-bright);
+}
+
+/* Superficies interiores de una sola elevación — sin cajas anidadas redundantes */
+.ms-ui-layer .ms-card {
+  background: rgba(255, 249, 238, 0.032);
+  border: 1px solid rgba(229, 188, 122, 0.16);
+  border-radius: var(--ui-radius-card);
+}
+
+.ms-ui-layer .ms-card-inset {
+  background: rgba(11, 17, 20, 0.56);
+  border: 1px solid rgba(229, 188, 122, 0.12);
+  border-radius: var(--ui-radius-card);
+}
+
+.ms-ui-layer .ms-band {
+  background: rgba(255, 249, 238, 0.025);
+  border-top: 1px solid rgba(229, 188, 122, 0.14);
+  border-bottom: 1px solid rgba(229, 188, 122, 0.14);
+}
+
+.ms-ui-layer .ms-hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(229, 188, 122, 0.34), transparent);
+}
+
+.ms-ui-layer .ms-stat-ledger {
+  background: rgba(10, 16, 19, 0.52);
+  border: 1px solid rgba(229, 188, 122, 0.16);
+  border-radius: var(--ui-radius-card);
+}
+
+/* Botones semánticos con lustre de latón/botánica */
+.ms-ui-layer .ms-btn-primary {
+  background: linear-gradient(180deg, #f0c27d 0%, var(--ui-amber) 62%, #d19042 100%);
+  color: var(--ui-amber-ink);
+  border: 1px solid rgba(248, 224, 176, 0.52);
+  box-shadow:
+    0 6px 18px rgba(229, 170, 92, 0.24),
+    inset 0 1px 0 rgba(255, 248, 230, 0.45);
+}
+
+.ms-ui-layer .ms-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow:
+    0 8px 24px rgba(229, 170, 92, 0.34),
+    inset 0 1px 0 rgba(255, 248, 230, 0.55);
+}
+
+.ms-ui-layer .ms-btn-secondary {
+  background: linear-gradient(180deg, rgba(36, 51, 57, 0.92), rgba(24, 36, 41, 0.94));
+  color: var(--ui-cream);
+  border: 1px solid rgba(229, 188, 122, 0.22);
+  box-shadow: inset 0 1px 0 rgba(244, 235, 217, 0.05);
+}
+
+.ms-ui-layer .ms-btn-secondary:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(44, 62, 69, 0.95), rgba(30, 44, 50, 0.97));
+  border-color: var(--ui-border-strong);
+}
+
+.ms-ui-layer .ms-btn-sage {
+  background: linear-gradient(180deg, #74b89d, var(--ui-sage));
+  color: #0b1411;
+  border: 1px solid rgba(222, 248, 236, 0.34);
+  box-shadow:
+    0 4px 14px rgba(98, 165, 139, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.ms-ui-layer .ms-btn-sage:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.ms-ui-layer .ms-btn-teal {
+  background: linear-gradient(180deg, #72b4cb, var(--ui-teal));
+  color: #0b1418;
+  border: 1px solid rgba(220, 244, 252, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+
+.ms-ui-layer .ms-btn-teal:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.ms-ui-layer .ms-btn-coral {
+  background: linear-gradient(180deg, #dc7b69, var(--ui-coral));
+  color: #fdf6f2;
+  border: 1px solid rgba(255, 224, 214, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.ms-ui-layer .ms-btn-coral:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+/* Ghost tab bar (segmented sin caja pesada) */
+.ms-ui-layer .ms-tab-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--ui-border);
+  padding-bottom: 2px;
+}
+
+.ms-ui-layer .ms-tab-btn {
+  position: relative;
+  padding: 7px 12px;
+  border-radius: 8px 8px 0 0;
+  font-weight: 600;
+  color: var(--ui-mist);
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.ms-ui-layer .ms-tab-btn:hover {
+  color: var(--ui-cream);
+  background: rgba(244, 235, 217, 0.04);
+}
+
+.ms-ui-layer .ms-tab-btn.is-active {
+  color: var(--ui-amber-bright);
+  background: linear-gradient(180deg, rgba(229, 170, 92, 0.14), rgba(229, 170, 92, 0.03));
+  border-color: var(--ui-border);
+  border-bottom-color: transparent;
+}
+
+.ms-ui-layer .ms-tab-btn.is-active::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--ui-amber);
+}
+
+/* Barras de vida/maná con estela fantasma y brillo superior */
+.ms-bar-track {
+  position: relative;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(9, 14, 17, 0.85);
+  border: 1px solid rgba(229, 188, 122, 0.18);
+  overflow: hidden;
+}
+
+.ms-bar-ghost {
+  position: absolute;
+  inset: 0 auto 0 0;
+  height: 100%;
+  border-radius: 999px;
+  opacity: 0.32;
+  transition: width 760ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ms-bar-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 240ms var(--ui-ease);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Scrollbar discreta y cálida */
+.ms-ui-layer ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.ms-ui-layer ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ms-ui-layer ::-webkit-scrollbar-thumb {
+  background: rgba(229, 188, 122, 0.24);
+  border-radius: 999px;
+}
+
+.ms-ui-layer ::-webkit-scrollbar-thumb:hover {
+  background: rgba(229, 188, 122, 0.42);
+}
+
+/* Escenas de Sistema — SIN backdrop-filter para rendimiento WebGL óptimo */
+.ms-ui-layer [data-ui="loading-screen"] {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(44, 70, 74, 0.85), rgba(12, 18, 21, 0.98) 72%);
 }
 
 .ms-ui-layer [data-ui="title-screen"] {
-  background: linear-gradient(180deg, rgba(13, 34, 29, 0.26), rgba(13, 34, 29, 0.88));
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 44%, rgba(13, 21, 24, 0.18) 0%, rgba(11, 17, 20, 0.72) 70%, rgba(9, 14, 17, 0.9) 100%),
+    linear-gradient(180deg, rgba(9, 14, 17, 0.45) 0%, transparent 28%, transparent 66%, rgba(9, 14, 17, 0.84) 100%);
 }
 
 .ms-ui-layer [data-ui="modal-backdrop"] {
-  background: rgba(8, 24, 21, 0.48);
-  backdrop-filter: blur(5px);
+  background: rgba(8, 13, 16, 0.68);
+}
+
+.ms-ui-layer [data-ui="modal-backdrop"][data-modal="dialog"],
+.ms-ui-layer [data-ui="modal-backdrop"][data-modal="incubator"] {
+  background: transparent;
 }
 
 .ms-ui-layer [data-ui="incubator-panel"] {
-  border-color: rgba(228, 173, 85, 0.42);
+  border-color: var(--ui-border-strong);
 }
 
-.ms-ui-layer [data-ui="world-actions"] > button:nth-child(1),
-.ms-ui-layer [data-ui="world-actions"] > button:nth-child(2) {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+.ms-ui-layer [data-ui="incubator-dock"][data-phase="incubating"],
+.ms-ui-layer [data-ui="incubator-dock"][data-phase="hatching"] {
+  height: auto;
+  align-self: flex-end;
 }
 
-.ms-ui-layer [data-ui="combat-overlay"] [data-ui="turn-queue"] {
-  border-color: rgba(228, 173, 85, 0.42);
+.ms-ui-layer [data-ui="incubator-panel"][data-phase="incubating"],
+.ms-ui-layer [data-ui="incubator-panel"][data-phase="hatching"] {
+  animation: none;
 }
 
+/* Dock principal de mundo — elegancia unificada sin franjas de colores chillonas */
+.ms-ui-layer [data-ui="world-actions"] > button {
+  position: relative;
+}
+
+.ms-ui-layer [data-ui="world-actions"] > button:hover {
+  background: linear-gradient(175deg, rgba(38, 55, 62, 0.96), rgba(22, 34, 39, 0.98));
+  border-color: var(--ui-border-strong);
+  transform: translateY(-1px);
+}
+
+.ms-ui-layer [data-ui="poi-chip"] {
+  animation: msFloatIn 220ms var(--ui-ease) both;
+  border-color: var(--ui-border-strong);
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 0%, rgba(229, 170, 92, 0.18), transparent 72%),
+    linear-gradient(170deg, rgba(31, 46, 52, 0.96), rgba(18, 28, 33, 0.97));
+  box-shadow:
+    0 12px 28px rgba(6, 11, 13, 0.48),
+    inset 0 1px 0 rgba(244, 203, 135, 0.24);
+}
+
+.ms-ui-layer [data-ui="poi-chip"]:hover {
+  transform: translateY(-1px);
+  border-color: var(--ui-amber);
+  box-shadow: 0 14px 32px rgba(229, 170, 92, 0.24);
+}
+
+.ms-ui-layer [data-ui="dialog-sheet"] {
+  animation: msSheetIn 220ms var(--ui-ease) both;
+  border-color: var(--ui-border-strong);
+}
+
+.ms-ui-layer [data-ui="world-toast"] {
+  animation: msFloatIn 200ms var(--ui-ease) both;
+}
+
+/* Combate Táctico */
+.ms-ui-layer [data-ui="combat-overlay"] [data-ui="turn-queue"],
 .ms-ui-layer [data-ui="combat-overlay"] [data-ui="command-bar"] {
-  border-color: rgba(228, 173, 85, 0.42);
+  border-color: var(--ui-border-strong);
+}
+
+.ms-ui-layer [data-ui="combat-overlay"] .pixel-panel {
+  animation: none;
+}
+
+.ms-ui-layer [data-ui="combat-overlay"] [data-ui="combat-result"] {
+  background: radial-gradient(circle at 50% 45%, rgba(16, 25, 29, 0.72), rgba(7, 12, 14, 0.88) 78%);
+}
+
+.ms-ui-layer [data-ui="combat-overlay"] [data-ui="combat-result"] > .pixel-panel {
+  animation: msPanelEnter 260ms var(--ui-ease) both;
+}
+
+.ms-ui-layer [data-ui="combat-log"] {
+  border-radius: var(--ui-radius-card);
+}
+
+.ms-ui-layer .ms-turn-chip {
+  position: relative;
+  border-radius: 8px;
+  border: 1px solid var(--ui-border);
+  background: rgba(16, 25, 29, 0.92);
+  color: var(--ui-cream);
+}
+
+.ms-ui-layer .ms-turn-chip[data-team="player"] {
+  border-left: 3px solid var(--ui-teal);
+}
+
+.ms-ui-layer .ms-turn-chip[data-team="enemy"] {
+  border-left: 3px solid var(--ui-coral);
+}
+
+.ms-ui-layer .ms-turn-chip[data-active="true"] {
+  background: linear-gradient(180deg, rgba(229, 170, 92, 0.94), rgba(196, 134, 62, 0.96));
+  color: var(--ui-amber-ink);
+  border-color: rgba(248, 224, 176, 0.65);
+  border-left: 3px solid var(--ui-amber-ink);
+  box-shadow: 0 4px 14px rgba(229, 170, 92, 0.3);
+}
+
+@keyframes msPanelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes msSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes msFloatIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .pixelated {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-}
-
-.hud-pill {
-  background-color: transparent;
-  color: var(--c15);
-  border: 4px solid transparent;
-  border-image-source: var(--fd-pill-9);
-  border-image-slice: 8 fill;
-  border-image-width: 8px;
-  border-image-repeat: stretch;
-  image-rendering: pixelated;
-}
-
-.hud-circle-btn {
-  background-color: transparent;
-  color: var(--c15);
-  border: 2px solid transparent;
-  border-image-source: var(--fd-circle-9);
-  border-image-slice: 10 fill;
-  border-image-width: 10px;
-  border-image-repeat: stretch;
-  image-rendering: pixelated;
-  cursor: pointer;
-}
-
-.hud-circle-btn--active {
-  border-image-source: var(--fd-circle-active-9);
-  color: var(--c4);
-}
-
-.hud-circle-btn:active {
-  transform: translateY(1px);
-}
-
-.pixel-panel {
-  background-color: transparent;
-  color: var(--c15);
-  border: 6px solid transparent;
-  border-image-source: var(--fd-panel-9);
-  border-image-slice: 8 fill;
-  border-image-width: 8px;
-  border-image-repeat: stretch;
-  image-rendering: pixelated;
 }
 
 .tabular-nums {
@@ -185,19 +553,31 @@ input[type="range"].fawndell-slider {
   -webkit-appearance: none;
   appearance: none;
   height: 6px;
-  background: var(--c55);
-  border: 1px solid var(--c16);
+  background: var(--ui-surface-inset);
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
   outline: none;
 }
 
 input[type="range"].fawndell-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 12px;
-  height: 12px;
-  background: var(--c24);
-  border: 1px solid var(--c1);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ui-amber);
+  border: 1px solid var(--ui-cream);
   cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-ui-layer *,
+  .ms-ui-layer *::before,
+  .ms-ui-layer *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
@@ -213,7 +593,7 @@ input[type="range"].fawndell-slider::-webkit-slider-thumb {
   }
 
   .ms-ui-layer [data-ui="world-hud"] {
-    padding: calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);
+    padding: calc(env(safe-area-inset-top) + 6px) 8px calc(env(safe-area-inset-bottom) + 6px);
   }
 
   .ms-ui-layer button {
@@ -226,7 +606,8 @@ input[type="range"].fawndell-slider::-webkit-slider-thumb {
   }
 
   .ms-ui-layer [data-ui="world-status"] {
-    width: min(53vw, 230px);
+    flex: 1 1 0%;
+    width: auto;
     min-width: 0;
   }
 
@@ -235,34 +616,33 @@ input[type="range"].fawndell-slider::-webkit-slider-thumb {
     min-width: 0;
   }
 
-  .ms-ui-layer [data-ui="world-status"] .text-\[11px\] {
-    font-size: 12px;
-  }
-
   .ms-ui-layer [data-ui="world-tools"] {
-    max-width: 39vw;
-    flex-wrap: wrap;
+    max-width: none;
     justify-content: flex-end;
-    gap: 4px;
+    gap: 5px;
   }
 
   .ms-ui-layer [data-ui="world-tools"] > button {
     min-width: 44px;
     min-height: 44px;
-    max-width: 68px;
-    padding: 6px;
-    font-size: 12px;
-    white-space: normal;
+    padding: 5px 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .ms-ui-layer [data-ui="world-tools"] > .hud-circle-btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
   }
 
   .ms-ui-layer [data-ui="world-center"] {
-    position: absolute;
-    top: 47%;
-    left: 50%;
-    width: min(92vw, 440px);
-    margin: 0;
+    position: static;
+    width: 100%;
+    margin-top: auto;
+    margin-bottom: 6px;
     padding: 0;
-    transform: translate(-50%, -50%);
+    transform: none;
   }
 
   .ms-ui-layer [data-ui="world-center"] > * {
@@ -272,29 +652,33 @@ input[type="range"].fawndell-slider::-webkit-slider-thumb {
   .ms-ui-layer [data-ui="world-bottom"] {
     display: flex;
     flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    padding-bottom: max(4px, env(safe-area-inset-bottom));
+    align-items: flex-start;
+    gap: 6px;
+    padding-bottom: max(2px, env(safe-area-inset-bottom));
   }
 
   .ms-ui-layer [data-ui="world-squad"] {
-    width: 100%;
+    width: fit-content;
     max-width: 100%;
-    min-height: 42px;
-    padding: 5px 8px;
+    min-height: 36px;
+    padding: 4px 8px;
+  }
+
+  .ms-ui-layer [data-ui="world-squad"] > button {
+    min-height: 32px;
   }
 
   .ms-ui-layer [data-ui="world-actions"] {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
     width: 100%;
   }
 
   .ms-ui-layer [data-ui="world-actions"] > button {
     min-height: 46px;
-    padding: 9px 8px;
-    font-size: 14px;
+    padding: 5px 4px;
+    font-size: 11px;
   }
 
   .ms-ui-layer [data-ui="modal-backdrop"] {
@@ -309,26 +693,44 @@ input[type="range"].fawndell-slider::-webkit-slider-thumb {
     max-width: 100%;
     max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
     padding: 14px;
-    border-radius: 22px 22px 14px 14px;
+    border-radius: 18px 18px 14px 14px;
   }
 
   .ms-ui-layer [data-ui="incubator-dock"] {
     width: 100%;
-    height: min(70dvh, 680px);
+    height: min(56dvh, 500px);
     max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
     margin-bottom: 0;
   }
 
+  .ms-ui-layer [data-ui="incubator-dock"][data-phase="done"] {
+    height: min(50dvh, 430px);
+  }
+
+  .ms-ui-layer [data-ui="incubator-dock"][data-phase="incubating"],
+  .ms-ui-layer [data-ui="incubator-dock"][data-phase="hatching"] {
+    height: auto;
+    max-height: 28dvh;
+  }
+
   .ms-ui-layer [data-ui="incubator-panel"] {
     height: 100%;
-    padding: 14px;
+    padding: 12px 14px;
+  }
+
+  .ms-ui-layer [data-ui="incubator-panel"][data-phase="incubating"],
+  .ms-ui-layer [data-ui="incubator-panel"][data-phase="hatching"] {
+    height: auto;
+    padding: 10px 14px;
+    gap: 8px;
   }
 
   .ms-ui-layer [data-ui="incubator-scroll"],
   .ms-ui-layer [data-ui="monster-details"],
   .ms-ui-layer [data-ui="shop-list"],
   .ms-ui-layer [data-ui="inventory-list"],
-  .ms-ui-layer [data-ui="quest-list"] {
+  .ms-ui-layer [data-ui="quest-list"],
+  .ms-ui-layer [data-ui="encyclopedia-scroll"] {
     min-height: 0;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
@@ -367,7 +769,7 @@ input[type="range"].fawndell-slider::-webkit-slider-thumb {
 
   .ms-ui-layer [data-ui="monster-roster"] {
     flex-direction: row;
-    max-height: 92px;
+    max-height: 86px;
     padding-bottom: 5px;
     overflow-x: auto;
     overflow-y: hidden;
@@ -376,9 +778,9 @@ input[type="range"].fawndell-slider::-webkit-slider-thumb {
   }
 
   .ms-ui-layer [data-ui="monster-roster"] > button {
-    min-width: 172px;
-    min-height: 70px;
-    border-radius: 14px;
+    min-width: 168px;
+    min-height: 66px;
+    border-radius: 11px;
   }
 
   .ms-ui-layer [data-ui="monster-details"] {
@@ -388,50 +790,61 @@ input[type="range"].fawndell-slider::-webkit-slider-thumb {
   }
 
   .ms-ui-layer [data-ui="combat-overlay"] {
-    padding: calc(env(safe-area-inset-top) + 8px) 8px calc(env(safe-area-inset-bottom) + 8px);
+    padding: calc(env(safe-area-inset-top) + 6px) 8px calc(env(safe-area-inset-bottom) + 6px);
   }
 
   .ms-ui-layer [data-ui="combat-top"] {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+    gap: 4px;
   }
 
   .ms-ui-layer [data-ui="turn-queue"] {
     width: 100%;
-    padding: 9px;
+    padding: 5px 8px;
+    gap: 4px;
+  }
+
+  .ms-ui-layer [data-ui="turn-chip"] {
+    min-height: 26px;
+    padding: 3px 7px;
+    font-size: 11px;
   }
 
   .ms-ui-layer [data-ui="combat-info"] {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    gap: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
   }
 
-  .ms-ui-layer [data-ui="combat-info"] > .pixel-panel {
+  .ms-ui-layer [data-ui="combat-info"] > .pixel-panel,
+  .ms-ui-layer [data-ui="combat-info"] > .hud-pill {
     min-width: 0;
-    padding: 9px;
+    padding: 5px 8px;
   }
 
   .ms-ui-layer [data-ui="combat-log"] {
-    max-height: 66px;
+    min-height: 28px;
+    max-height: 92px;
     overflow-y: auto;
-    font-size: 12px;
+    padding: 4px 8px;
+    font-size: 11px;
   }
 
   .ms-ui-layer [data-ui="combat-controls"] {
-    max-height: 43dvh;
+    max-height: 46dvh;
     overflow-y: auto;
-    gap: 7px;
+    gap: 5px;
     padding-bottom: env(safe-area-inset-bottom);
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
 
   .ms-ui-layer [data-ui="combat-controls"] .pixel-panel {
-    max-height: 28dvh;
+    max-height: 30dvh;
     overflow-y: auto;
-    padding: 10px;
+    padding: 8px 10px;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
@@ -439,17 +852,17 @@ input[type="range"].fawndell-slider::-webkit-slider-thumb {
   .ms-ui-layer [data-ui="command-bar"] {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    gap: 5px;
     width: 100%;
-    padding: 9px;
+    padding: 6px;
   }
 
   .ms-ui-layer [data-ui="command-bar"] > button {
     min-width: 0;
-    min-height: 46px;
-    padding: 8px 4px;
-    font-size: 12px;
-    white-space: normal;
+    min-height: 44px;
+    padding: 5px 4px;
+    font-size: 11px;
+    white-space: nowrap;
   }
 
   .ms-ui-layer [data-ui="command-bar"] > span {
@@ -458,7 +871,7 @@ input[type="range"].fawndell-slider::-webkit-slider-thumb {
   }
 
   .ms-ui-layer [data-ui="finish-turn"] {
-    grid-column: span 4;
+    grid-column: span 2;
   }
 
   .ms-ui-layer [data-ui="combat-result"] > .pixel-panel {
@@ -466,7 +879,7 @@ input[type="range"].fawndell-slider::-webkit-slider-thumb {
     max-width: 100%;
     max-height: 80dvh;
     overflow-y: auto;
-    padding: 14px;
+    padding: 16px;
   }
 
   .ms-ui-layer input,
@@ -480,6 +893,15 @@ input[type="range"].fawndell-slider::-webkit-slider-thumb {
   .ms-ui-layer [class~="text-[10px]"],
   .ms-ui-layer [class~="text-[11px]"] {
     font-size: max(12px, 0.82rem);
+  }
+
+  .ms-ui-layer [data-ui="world-status"] [class~="text-[10px]"],
+  .ms-ui-layer [data-ui="combat-top"] [class~="text-[10px]"],
+  .ms-ui-layer [data-ui="combat-top"] [class~="text-[11px]"],
+  .ms-ui-layer [data-ui="combat-controls"] [class~="text-[9px]"],
+  .ms-ui-layer [data-ui="combat-controls"] [class~="text-[10px]"],
+  .ms-ui-layer [data-ui="combat-controls"] [class~="text-[11px]"] {
+    font-size: 10.5px;
   }
 }
 
@@ -509,20 +931,40 @@ input[type="range"].fawndell-slider::-webkit-slider-thumb {
     padding: 6px calc(env(safe-area-inset-right) + 6px) 6px 6px;
   }
 
+  .ms-ui-layer [data-ui="modal-backdrop"][data-modal="dialog"] {
+    align-items: flex-end;
+    justify-content: center;
+  }
+
   .ms-ui-layer [data-ui="incubator-dock"] {
-    width: min(58vw, 520px);
+    width: min(52vw, 440px);
     height: 100%;
     max-height: none;
     margin: 0;
+  }
+
+  .ms-ui-layer [data-ui="incubator-dock"][data-phase="incubating"],
+  .ms-ui-layer [data-ui="incubator-dock"][data-phase="hatching"] {
+    height: auto;
+    max-height: 44dvh;
+    align-self: flex-end;
   }
 
   .ms-ui-layer [data-ui="incubator-panel"],
   .ms-ui-layer [data-ui="monster-panel"],
   .ms-ui-layer [data-ui="shop-panel"],
   .ms-ui-layer [data-ui="inventory-panel"],
-  .ms-ui-layer [data-ui="quests-panel"] {
+  .ms-ui-layer [data-ui="quests-panel"],
+  .ms-ui-layer [data-ui="encyclopedia-panel"],
+  .ms-ui-layer [data-ui="devtools-panel"] {
     height: 100%;
     max-height: 100%;
+  }
+
+  .ms-ui-layer [data-ui="combat-top"] {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: start;
+    gap: 6px;
   }
 
   .ms-ui-layer [data-ui="combat-controls"] {
@@ -530,6 +972,21 @@ input[type="range"].fawndell-slider::-webkit-slider-thumb {
   }
 
   .ms-ui-layer [data-ui="combat-controls"] .pixel-panel {
-    max-height: 20dvh;
+    max-height: 22dvh;
+  }
+
+  .ms-ui-layer [data-ui="command-bar"] {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    width: auto;
+    max-width: 100%;
+    gap: 5px;
+    padding: 6px;
+  }
+
+  .ms-ui-layer [data-ui="command-bar"] > button {
+    min-height: 40px;
+    padding: 6px 8px;
   }
 }

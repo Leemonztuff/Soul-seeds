@@ -14,7 +14,13 @@ import {
 } from '../creatures';
 import { getMonsterSpecies, getSkillDef } from '../monsters/MonsterDatabase';
 import type { MonsterInstance } from '../monsters/types';
-import { createBtn, el, getDamageTypeLabel, getElementMeta } from './uiHelpers';
+import {
+  createArtDivider,
+  createBtn,
+  createElementBadge,
+  el,
+  getDamageTypeLabel,
+} from './uiHelpers';
 
 export type IncubatorPhase = 'setup' | 'incubating' | 'hatching' | 'done';
 
@@ -54,15 +60,14 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
   let errorMsg = '';
   let progressFillEl: HTMLDivElement | null = null;
 
-  const INCUBATING_DURATION = 1.25;
-  const HATCHING_DURATION = 1.05;
+  const INCUBATING_DURATION = 1.35;
+  const HATCHING_DURATION = 1.2;
 
   const ensureValidSelection = (state: MonsterSeedGameState) => {
     const ownedSeeds = getAllSeeds().filter((s) => (state.seedsInventory[s.id] ?? 0) > 0);
     if (!ownedSeeds.some((s) => s.id === selectedSeedId)) {
       selectedSeedId = ownedSeeds[0]?.id ?? '';
     }
-    // Trim selected solutions if user no longer owns enough copies
     const counts: Record<string, number> = {};
     selectedSolutions = selectedSolutions.filter((id) => {
       const used = (counts[id] ?? 0) + 1;
@@ -78,23 +83,28 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
   const render = (container: HTMLElement, state: MonsterSeedGameState) => {
     ensureValidSelection(state);
     container.innerHTML = '';
+    container.dataset.phase = phase;
 
+    const isCutscene = phase === 'incubating' || phase === 'hatching';
     const wrap = el(
       'div',
-      'pixel-panel w-full h-full flex flex-col gap-2.5 p-3 overflow-hidden text-xs font-bold pointer-events-auto',
+      `pixel-panel w-full ${
+        isCutscene ? 'h-auto' : 'h-full'
+      } flex flex-col gap-3 p-3.5 md:p-4 overflow-hidden text-xs pointer-events-auto`,
     );
     wrap.dataset.ui = 'incubator-panel';
+    wrap.dataset.phase = phase;
 
     // Header
-    const header = el('div', 'flex items-center justify-between border-b border-[var(--c16)] pb-2 shrink-0');
-    const titleBox = el('div', 'flex flex-col');
+    const header = el('div', 'flex items-center justify-between border-b border-[var(--ui-border)] pb-2.5 shrink-0 gap-2');
+    const titleBox = el('div', 'flex flex-col gap-0.5 min-w-0');
     titleBox.append(
-      el('h2', 'text-sm md:text-base font-bold text-[var(--c15)]', 'Cámara de Incubación'),
-      el('span', 'text-[11px] text-[var(--c16)]', `Oro disponible: ${state.coins} · Plantel: ${state.monsters.length}`),
+      el('h2', 'text-sm md:text-lg font-semibold text-[var(--ui-cream)] truncate', 'Cámara de Incubación'),
+      el('span', 'text-[11px] ms-mono text-[var(--ui-mist)]', `${state.coins} oro · Plantel ${state.monsters.length}`),
     );
     const closeBtn = createBtn(
       'Cerrar',
-      'px-2.5 py-1 bg-[var(--c55)] border-2 border-[var(--c1)] text-[var(--c15)] text-xs font-bold cursor-pointer',
+      'ms-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0',
       () => {
         phase = 'setup';
         hatchedMonsterId = null;
@@ -105,30 +115,32 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
     header.append(titleBox, closeBtn);
     wrap.appendChild(header);
 
-    const body = el('div', 'flex-1 overflow-y-auto flex flex-col gap-2.5 pr-1');
+    const body = el('div', `${isCutscene ? '' : 'flex-1 overflow-y-auto '}flex flex-col gap-3 pr-0.5`);
     body.dataset.ui = 'incubator-scroll';
     wrap.appendChild(body);
 
-    if (phase === 'incubating' || phase === 'hatching') {
+    if (isCutscene) {
       const progressPct =
         phase === 'incubating'
           ? Math.min(100, Math.round((phaseTimer / INCUBATING_DURATION) * 100))
           : Math.min(100, Math.round((phaseTimer / HATCHING_DURATION) * 100));
-      const box = el('div', 'bg-[var(--c0)] border-2 border-[var(--c1)] p-4 flex flex-col items-center gap-3 text-center my-auto');
-      box.append(
+      const box = el('div', 'py-2 flex flex-col gap-2 text-center');
+      const statusRow = el('div', 'flex items-center justify-between gap-2 text-left');
+      statusRow.append(
         el(
           'div',
-          'text-sm font-bold text-[var(--c25)]',
-          phase === 'incubating' ? 'Infusionando semilla y soluciones...' : '¡La cápsula está eclosionando!',
+          'ms-display text-sm font-semibold text-[var(--ui-amber-bright)] truncate',
+          phase === 'incubating' ? 'Infusionando semilla...' : 'Eclosionando cápsula...',
         ),
-        el('div', 'text-xs text-[var(--c4)]', TEMPERATURE_LABELS[temperature] ?? `Temp. ${temperature}`),
+        el('div', 'text-[11px] ms-mono text-[var(--ui-mist)] shrink-0', `Temp ${temperature}`),
       );
-      const track = el('div', 'w-full h-4 bg-[var(--c30)] border border-[var(--c4)] p-0.5');
-      const fill = el('div', 'h-full bg-[var(--c25)]');
+      const track = el('div', 'ms-bar-track w-full h-2');
+      const fill = el('div', 'ms-bar-fill');
       fill.style.width = `${progressPct}%`;
+      fill.style.backgroundColor = 'var(--ui-amber)';
       progressFillEl = fill;
       track.appendChild(fill);
-      box.appendChild(track);
+      box.append(statusRow, track);
       body.appendChild(box);
       container.appendChild(wrap);
       return;
@@ -138,7 +150,6 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
     if (phase === 'done' && hatchedMonsterId) {
       const monster = state.monsters.find((m) => m.id === hatchedMonsterId);
       if (monster) {
-        const elMeta = getElementMeta(monster.element);
         const species = getMonsterSpecies(monster.speciesId);
         const rarity = resolveSpeciesRarity(monster.speciesId, hatchedMutated);
         const posture = computePersonalityPosture(monster.behavior, monster.agility);
@@ -146,102 +157,95 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
 
         const banner = el(
           'div',
-          `p-2.5 border-2 border-[var(--c1)] ${hatchedMutated ? 'bg-[var(--c24)] text-[var(--c4)]' : 'bg-[var(--c43)] text-[var(--c4)]'}`,
+          `ms-band py-2.5 px-3 flex flex-col gap-0.5 ${
+            hatchedMutated ? 'border-[var(--ui-plum)]/60' : 'border-[var(--ui-sage)]/50'
+          }`,
         );
         banner.append(
           el(
             'div',
-            'text-sm font-bold',
+            'ms-display text-sm font-semibold text-[var(--ui-amber-bright)]',
             hatchedMutated
-              ? `¡MUTACIÓN EXCEPCIONAL: ${monster.incubationHistory.mutation.variantName}!`
-              : `¡Nació ${monster.name}!`,
+              ? `Mutación excepcional · ${monster.incubationHistory.mutation.variantName}`
+              : `Ha nacido ${monster.name}`,
           ),
           el(
             'div',
-            'text-[11px] opacity-95',
+            'text-[11px] text-[var(--ui-mist)]',
             hatchedMutated
               ? `${monster.incubationHistory.mutation.statBoostSummary} · ${mutVisuals.visualSummary}`
-              : `${species?.name ?? monster.speciesId} · Registrado en ${monster.inActiveSquad ? 'Equipo Activo' : 'Reserva'}.`,
+              : `${species?.name ?? monster.speciesId} · Enviado a ${monster.inActiveSquad ? 'Equipo activo' : 'Reserva'}`,
           ),
         );
         body.appendChild(banner);
 
-        const summary = el('div', 'bg-[var(--c55)] border border-[var(--c16)] p-2.5 flex flex-col gap-2');
-        const topRow = el('div', 'flex items-center justify-between gap-1 flex-wrap');
+        const topRow = el('div', 'flex items-center justify-between gap-2 flex-wrap');
         topRow.append(
-          el('span', 'text-sm font-bold text-[var(--c15)]', `${monster.name} (${species?.name ?? monster.speciesId} · Nv.${monster.level})`),
-          el('span', `px-1.5 py-0.5 text-[10px] font-bold ${elMeta.bgClass} ${elMeta.textClass}`, elMeta.label),
+          el('span', 'ms-display text-sm font-semibold text-[var(--ui-cream)]', `${monster.name} · ${species?.name ?? monster.speciesId} Nv.${monster.level}`),
+          createElementBadge(monster.element),
         );
-        summary.appendChild(topRow);
+        body.appendChild(topRow);
 
-        const metaRow = el('div', 'flex flex-wrap gap-1 text-[10px]');
-        metaRow.append(
-          el('span', 'px-1.5 py-0.5 bg-[var(--c3)] text-[var(--c1)] border border-[var(--c1)]', `Rareza: ${rarity}`),
-          el('span', 'px-1.5 py-0.5 bg-[var(--c4)] text-[var(--c15)] border border-[var(--c16)]', `Actitud: ${posture.label}`),
+        body.appendChild(
           el(
-            'span',
-            `px-1.5 py-0.5 border border-[var(--c1)] ${mutVisuals.hasMutation ? 'bg-[var(--c24)] text-[var(--c4)]' : 'bg-[var(--c55)] text-[var(--c16)]'}`,
-            mutVisuals.hasMutation ? `Mutación: ${monster.incubationHistory.mutation.variantName}` : 'Forma Estándar',
+            'div',
+            'text-[11px] text-[var(--ui-mist)]',
+            `Rareza ${rarity} · Actitud ${posture.label} · ${mutVisuals.hasMutation ? `Variante ${monster.incubationHistory.mutation.variantName}` : 'Forma estándar'}`,
           ),
         );
-        summary.appendChild(metaRow);
 
-        const statGrid = el('div', 'grid grid-cols-4 gap-1 text-[10px] bg-[var(--c0)] text-[var(--c4)] p-1.5 text-center tabular-nums');
+        const statGrid = el('div', 'ms-stat-ledger grid grid-cols-4 gap-1.5 p-2.5 text-[11px] text-[var(--ui-cream)] ms-mono');
         statGrid.innerHTML = `
-          <div>PV: ${monster.maxHp}</div>
-          <div>PM: ${monster.maxMp}</div>
-          <div>ATQ: ${monster.physicalAttack}</div>
-          <div>DEF: ${monster.physicalDefense}</div>
-          <div>D.MEN: ${monster.mentalDefense}</div>
-          <div>AGI: ${monster.agility}</div>
-          <div>ACT: ${monster.actionPower}</div>
-          <div>ELEM: ${monster.elementalPower}</div>
+          <div>PV ${monster.maxHp}</div>
+          <div>PM ${monster.maxMp}</div>
+          <div>ATQ ${monster.physicalAttack}</div>
+          <div>DEF ${monster.physicalDefense}</div>
+          <div>D.MEN ${monster.mentalDefense}</div>
+          <div>AGI ${monster.agility}</div>
+          <div>ACT ${monster.actionPower}</div>
+          <div>ELEM ${monster.elementalPower}</div>
         `;
-        summary.appendChild(statGrid);
+        body.appendChild(statGrid);
 
-        const behRow = el('div', 'grid grid-cols-3 gap-1 text-[10px] text-[var(--c15)] tabular-nums');
+        const behRow = el('div', 'grid grid-cols-3 gap-1.5 text-[10px] text-[var(--ui-mist)] ms-mono');
         behRow.innerHTML = `
-          <div>Voluntad: ${monster.behavior.willToFight}</div>
-          <div>Vel.Inv: ${monster.behavior.summonSpeed}</div>
-          <div>Obediencia: ${monster.behavior.obedience}</div>
+          <div>Voluntad ${monster.behavior.willToFight}</div>
+          <div>Vel.Inv ${monster.behavior.summonSpeed}</div>
+          <div>Obed. ${monster.behavior.obedience}</div>
         `;
-        summary.appendChild(behRow);
+        body.appendChild(behRow);
 
-        const skList = el('div', 'flex flex-wrap gap-1');
+        const skList = el('div', 'flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]');
         for (const skId of monster.skills) {
           const sk = getSkillDef(skId);
           if (!sk) continue;
           const tag = getDamageTypeLabel(sk.damageType);
           skList.appendChild(
-            el('span', `px-1.5 py-0.5 text-[10px] border border-[var(--c1)] ${tag.bgClass}`, `${sk.name} · ${tag.label}`),
+            el('span', `font-semibold ${tag.toneClass}`, `${sk.name} · ${tag.label}`),
           );
         }
-        summary.appendChild(skList);
+        body.appendChild(skList);
 
-        // Rename form
-        const renameRow = el('div', 'flex gap-1.5 mt-1');
+        const renameRow = el('div', 'flex gap-2 mt-1');
         const renameInput = document.createElement('input');
         renameInput.type = 'text';
         renameInput.maxLength = 18;
         renameInput.value = monster.name;
         renameInput.setAttribute('aria-label', 'Nuevo nombre del monstruo');
-        renameInput.className = 'flex-1 px-2 py-1 bg-[var(--c4)] border-2 border-[var(--c1)] text-[var(--c15)] text-xs font-bold';
+        renameInput.className = 'flex-1 px-2.5 py-1.5 text-xs font-medium';
         const saveNameBtn = createBtn(
           'Renombrar',
-          'px-2.5 py-1 bg-[var(--c25)] border-2 border-[var(--c1)] text-[var(--c1)] text-xs font-bold cursor-pointer',
-          () => {
-            callbacks.onRenameMonster(monster.id, renameInput.value);
-          },
+          'ms-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0',
+          () => callbacks.onRenameMonster(monster.id, renameInput.value),
         );
         renameRow.append(renameInput, saveNameBtn);
-        summary.appendChild(renameRow);
-        body.appendChild(summary);
+        body.appendChild(renameRow);
 
-        const actions = el('div', 'flex gap-2 mt-1');
+        const actions = el('div', 'flex gap-2 pt-1');
         actions.append(
           createBtn(
             'Incubar otra semilla',
-            'flex-1 py-2 bg-[var(--c24)] border-2 border-[var(--c1)] text-[var(--c4)] text-xs font-bold cursor-pointer',
+            'ms-btn-primary flex-1 py-2.5 text-xs font-bold cursor-pointer',
             () => {
               phase = 'setup';
               hatchedMonsterId = null;
@@ -252,7 +256,7 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
           ),
           createBtn(
             'Volver al mundo',
-            'flex-1 py-2 bg-[var(--c55)] border-2 border-[var(--c1)] text-[var(--c15)] text-xs font-bold cursor-pointer',
+            'ms-btn-secondary flex-1 py-2.5 text-xs font-semibold cursor-pointer',
             () => {
               phase = 'setup';
               hatchedMonsterId = null;
@@ -269,10 +273,10 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
     // SETUP PHASE
     const ownedSeeds = getAllSeeds().filter((s) => (state.seedsInventory[s.id] ?? 0) > 0);
     if (ownedSeeds.length === 0) {
-      const emptyBox = el('div', 'bg-[var(--c55)] border border-[var(--c16)] p-3 flex flex-col gap-1.5');
+      const emptyBox = el('div', 'py-4 flex flex-col gap-1.5');
       emptyBox.append(
-        el('div', 'text-sm font-bold text-[var(--c24)]', 'No tienes semillas en la mochila'),
-        el('div', 'text-[11px] text-[var(--c16)]', 'Recoge semillas brillantes en la pradera o cómpralas en la Tienda del pueblo.'),
+        el('div', 'text-sm font-semibold text-[var(--ui-amber)]', 'No tienes semillas en la mochila'),
+        el('div', 'text-xs text-[var(--ui-mist)] leading-relaxed', 'Recoge semillas brillantes en la pradera o cómpralas en la tienda del pueblo.'),
       );
       body.appendChild(emptyBox);
       container.appendChild(wrap);
@@ -280,8 +284,8 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
     }
 
     // 1. Seed Selector
-    const seedSec = el('div', 'flex flex-col gap-1');
-    seedSec.appendChild(el('div', 'text-[11px] uppercase tracking-wide text-[var(--c16)]', '1. Elige una semilla'));
+    const seedSec = el('div', 'flex flex-col gap-2');
+    seedSec.appendChild(el('div', 'text-xs font-semibold text-[var(--ui-mist)]', '1. Elige una semilla'));
     const seedGrid = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-1.5');
     seedGrid.dataset.ui = 'seed-grid';
     for (const seed of ownedSeeds) {
@@ -289,15 +293,15 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
       const isSel = seed.id === selectedSeedId;
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = `p-2 text-left border-2 cursor-pointer flex flex-col gap-0.5 ${
-        isSel ? 'bg-[var(--c24)] border-[var(--c1)] text-[var(--c4)]' : 'bg-[var(--c55)] border-[var(--c16)] text-[var(--c15)]'
+      b.className = `p-2.5 text-left cursor-pointer flex flex-col gap-0.5 ${
+        isSel ? 'ms-btn-primary' : 'ms-card hover:border-[var(--ui-border-strong)]'
       }`;
       b.innerHTML = `
-        <div class="flex justify-between items-center">
-          <span class="font-bold truncate">${seed.name}</span>
-          <span class="text-[10px] tabular-nums">x${qty}</span>
+        <div class="flex justify-between items-center gap-2">
+          <span class="font-semibold truncate">${seed.name}</span>
+          <span class="text-[11px] ms-mono shrink-0">x${qty}</span>
         </div>
-        <div class="text-[10px] opacity-90">${seed.familyLabel} · Temps ${seed.compatibleTemps[0]}-${seed.compatibleTemps[seed.compatibleTemps.length - 1]} · ${seed.incubationCost} oro</div>
+        <div class="text-[10px] ${isSel ? 'opacity-85' : 'text-[var(--ui-mist)]'}">${seed.familyLabel} · Temp ${seed.compatibleTemps[0]}–${seed.compatibleTemps[seed.compatibleTemps.length - 1]} · ${seed.incubationCost} oro</div>
       `;
       b.addEventListener('click', () => {
         selectedSeedId = seed.id;
@@ -309,19 +313,17 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
     seedSec.appendChild(seedGrid);
     body.appendChild(seedSec);
 
-    // 2. Temperature Selector (1..9 discrete steps)
-    const tempSec = el('div', 'flex flex-col gap-1');
+    // 2. Temperature Selector
+    const tempSec = el('div', 'flex flex-col gap-1.5');
     const curSeed = getSeedDef(selectedSeedId);
     const isCompat = curSeed ? curSeed.compatibleTemps.includes(temperature) : false;
-    const tempTop = el('div', 'flex items-center justify-between');
+    const tempTop = el('div', 'flex items-center justify-between gap-2');
     tempTop.append(
-      el('span', 'text-[11px] uppercase tracking-wide text-[var(--c16)]', '2. Temperatura (1-9)'),
+      el('span', 'text-xs font-semibold text-[var(--ui-mist)]', '2. Temperatura de cámara'),
       el(
         'span',
-        `px-1.5 py-0.5 text-[10px] font-bold border border-[var(--c1)] ${
-          isCompat ? 'bg-[var(--c43)] text-[var(--c4)]' : 'bg-[var(--c25)] text-[var(--c1)]'
-        }`,
-        isCompat ? 'Temperatura Óptima' : 'Experimental',
+        `text-[11px] font-semibold ${isCompat ? 'text-[var(--ui-sage)]' : 'text-[var(--ui-amber)]'}`,
+        isCompat ? 'Rango óptimo' : 'Experimental',
       ),
     );
     tempSec.appendChild(tempTop);
@@ -333,12 +335,12 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
       const compat = curSeed?.compatibleTemps.includes(t);
       const tb = createBtn(
         String(t),
-        `py-1.5 border-2 text-xs font-bold cursor-pointer tabular-nums ${
+        `py-2 text-xs font-semibold cursor-pointer ms-mono ${
           active
-            ? 'bg-[var(--c24)] border-[var(--c1)] text-[var(--c4)]'
+            ? 'ms-btn-primary'
             : compat
-              ? 'bg-[var(--c55)] border-[var(--c43)] text-[var(--c15)]'
-              : 'bg-[var(--c55)] border-[var(--c16)] text-[var(--c16)]'
+              ? 'ms-card text-[var(--ui-cream)] border-[var(--ui-sage)]/60 hover:border-[var(--ui-sage)]'
+              : 'ms-card-inset text-[var(--ui-muted)] hover:text-[var(--ui-mist)]'
         }`,
         () => {
           temperature = t;
@@ -348,33 +350,33 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
       );
       tempBtns.appendChild(tb);
     }
-    tempSec.append(tempBtns, el('div', 'text-[10px] text-[var(--c16)]', TEMPERATURE_LABELS[temperature] ?? ''));
+    tempSec.append(tempBtns, el('div', 'text-[11px] text-[var(--ui-mist)]', TEMPERATURE_LABELS[temperature] ?? ''));
     body.appendChild(tempSec);
 
     // 3. Solutions Multi-select
-    const solSec = el('div', 'flex flex-col gap-1');
+    const solSec = el('div', 'flex flex-col gap-1.5');
     solSec.appendChild(
-      el('div', 'text-[11px] uppercase tracking-wide text-[var(--c16)]', `3. Soluciones (${selectedSolutions.length}/3)`),
+      el('div', 'text-xs font-semibold text-[var(--ui-mist)]', `3. Soluciones alquímicas (${selectedSolutions.length}/3)`),
     );
     const ownedSols = getAllSolutions().filter((s) => (state.solutionsInventory[s.id] ?? 0) > 0);
     if (ownedSols.length === 0) {
-      solSec.appendChild(el('div', 'text-[11px] text-[var(--c16)] bg-[var(--c55)] p-2 border border-[var(--c16)]', 'Sin soluciones en inventario (opcional).'));
+      solSec.appendChild(el('div', 'text-[11px] text-[var(--ui-muted)] py-1', 'Sin soluciones disponibles (opcional).'));
     } else {
-      const solGrid = el('div', 'grid grid-cols-2 gap-1');
+      const solGrid = el('div', 'grid grid-cols-2 gap-1.5');
       solGrid.dataset.ui = 'solution-grid';
       for (const sol of ownedSols) {
         const ownedQty = state.solutionsInventory[sol.id] ?? 0;
         const usedQty = selectedSolutions.filter((x) => x === sol.id).length;
         const canAdd = usedQty < ownedQty && selectedSolutions.length < 3;
-        const row = el('div', 'bg-[var(--c55)] border border-[var(--c16)] p-1.5 flex items-center justify-between gap-1');
+        const row = el('div', 'ms-card p-2 flex items-center justify-between gap-2');
         const info = el('div', 'min-w-0');
-        info.innerHTML = `<div class="text-[11px] font-bold truncate">${sol.name}</div><div class="text-[9px] text-[var(--c16)] truncate">${sol.categoryLabel} (${usedQty}/${ownedQty})</div>`;
+        info.innerHTML = `<div class="text-xs font-semibold text-[var(--ui-cream)] truncate">${sol.name}</div><div class="text-[10px] text-[var(--ui-mist)] truncate">${sol.categoryLabel} · ${usedQty}/${ownedQty}</div>`;
         const btns = el('div', 'flex gap-1 shrink-0');
         if (usedQty > 0) {
           btns.appendChild(
             createBtn(
               '-',
-              'w-5 h-5 bg-[var(--c48)] text-[var(--c4)] border border-[var(--c1)] text-[11px] font-bold cursor-pointer',
+              'ms-btn-coral min-w-[32px] min-h-[32px] px-2 text-xs font-bold cursor-pointer',
               () => {
                 const idx = selectedSolutions.lastIndexOf(sol.id);
                 if (idx >= 0) selectedSolutions.splice(idx, 1);
@@ -387,8 +389,8 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
         btns.appendChild(
           createBtn(
             '+',
-            `w-5 h-5 border border-[var(--c1)] text-[11px] font-bold ${
-              canAdd ? 'bg-[var(--c43)] text-[var(--c4)] cursor-pointer' : 'bg-[var(--c13)] text-[var(--c11)] cursor-not-allowed'
+            `min-w-[32px] min-h-[32px] px-2 text-xs font-bold ${
+              canAdd ? 'ms-btn-sage cursor-pointer' : 'ms-btn-secondary opacity-40 cursor-not-allowed'
             }`,
             () => {
               if (!canAdd) return;
@@ -405,51 +407,45 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
     }
     body.appendChild(solSec);
 
-    // 4. Before / After Preview Table
+    // 4. Preview Ledger
     const preview = previewIncubation(selectedSeedId, temperature, selectedSolutions);
     if (preview) {
-      const prevBox = el('div', 'bg-[var(--c0)] text-[var(--c4)] border-2 border-[var(--c1)] p-2 flex flex-col gap-1.5');
-      prevBox.appendChild(
-        el(
-          'div',
-          'flex justify-between items-center text-[11px]',
-          undefined,
-        ),
-      );
+      body.appendChild(createArtDivider('Previsión alquímica'));
+      const prevBox = el('div', 'ms-stat-ledger p-3 flex flex-col gap-2');
       const prevRarity = resolveSpeciesRarity(preview.targetSpeciesId, false);
-      const prevHead = el('div', 'flex justify-between items-center text-[11px]');
+      const prevHead = el('div', 'flex justify-between items-center text-xs gap-2');
       prevHead.append(
-        el('span', 'text-[var(--c25)] font-bold', `Previsión: ${preview.targetSpeciesName} (${prevRarity})`),
-        el('span', 'text-[10px] text-[var(--c4)]', `Coste: ${preview.totalCost} oro`),
+        el('span', 'ms-display text-[var(--ui-amber-bright)] font-semibold truncate', `${preview.targetSpeciesName} · ${prevRarity}`),
+        el('span', 'ms-mono text-[11px] text-[var(--ui-cream)] shrink-0', `${preview.totalCost} oro`),
       );
       prevBox.appendChild(prevHead);
 
       const fmtDelta = (before: number, after: number) => {
         const diff = after - before;
         if (diff === 0) return `${after}`;
-        return `${before} → <span class="${diff > 0 ? 'text-[var(--c42)]' : 'text-[var(--c24)]'}">${after} (${diff > 0 ? '+' : ''}${diff})</span>`;
+        return `${before}→<span class="${diff > 0 ? 'text-[var(--ui-sage)]' : 'text-[var(--ui-coral)]'}">${after}</span>`;
       };
 
-      const statsCompare = el('div', 'grid grid-cols-4 gap-1 text-[10px] tabular-nums');
+      const statsCompare = el('div', 'grid grid-cols-4 gap-1.5 text-[10px] text-[var(--ui-mist)] ms-mono');
       statsCompare.dataset.ui = 'incubation-preview-stats';
       statsCompare.innerHTML = `
-        <div>PV: ${fmtDelta(preview.beforeStats.hp, preview.afterStats.hp)}</div>
-        <div>ATQ: ${fmtDelta(preview.beforeStats.physicalAttack, preview.afterStats.physicalAttack)}</div>
-        <div>DEF: ${fmtDelta(preview.beforeStats.physicalDefense, preview.afterStats.physicalDefense)}</div>
-        <div>AGI: ${fmtDelta(preview.beforeStats.agility, preview.afterStats.agility)}</div>
-        <div>D.MEN: ${fmtDelta(preview.beforeStats.mentalDefense, preview.afterStats.mentalDefense)}</div>
-        <div>ELEM: ${fmtDelta(preview.beforeStats.elementalPower, preview.afterStats.elementalPower)}</div>
-        <div>ACT: ${fmtDelta(preview.beforeStats.actionPower, preview.afterStats.actionPower)}</div>
-        <div>OBED: ${fmtDelta(preview.beforeBehavior.obedience, preview.afterBehavior.obedience)}</div>
+        <div>PV ${fmtDelta(preview.beforeStats.hp, preview.afterStats.hp)}</div>
+        <div>ATQ ${fmtDelta(preview.beforeStats.physicalAttack, preview.afterStats.physicalAttack)}</div>
+        <div>DEF ${fmtDelta(preview.beforeStats.physicalDefense, preview.afterStats.physicalDefense)}</div>
+        <div>AGI ${fmtDelta(preview.beforeStats.agility, preview.afterStats.agility)}</div>
+        <div>D.MEN ${fmtDelta(preview.beforeStats.mentalDefense, preview.afterStats.mentalDefense)}</div>
+        <div>ELEM ${fmtDelta(preview.beforeStats.elementalPower, preview.afterStats.elementalPower)}</div>
+        <div>ACT ${fmtDelta(preview.beforeStats.actionPower, preview.afterStats.actionPower)}</div>
+        <div>OBED ${fmtDelta(preview.beforeBehavior.obedience, preview.afterBehavior.obedience)}</div>
       `;
       prevBox.appendChild(statsCompare);
       body.appendChild(prevBox);
     }
 
     // 5. Name + Confirm
-    const footer = el('div', 'flex flex-col gap-1.5 pt-1 border-t border-[var(--c16)] shrink-0');
+    const footer = el('div', 'flex flex-col gap-2 pt-2 border-t border-[var(--ui-border)] shrink-0');
     if (errorMsg) {
-      footer.appendChild(el('div', 'text-[11px] text-[var(--c24)] font-bold', errorMsg));
+      footer.appendChild(el('div', 'text-xs text-[var(--ui-coral)] font-semibold', errorMsg));
     }
 
     const nameInput = document.createElement('input');
@@ -458,18 +454,16 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
     nameInput.placeholder = 'Nombre personalizado (opcional)';
     nameInput.value = customName;
     nameInput.setAttribute('aria-label', 'Nombre personalizado del monstruo');
-    nameInput.className = 'w-full px-2 py-1 bg-[var(--c4)] border-2 border-[var(--c1)] text-[var(--c15)] text-xs font-bold';
+    nameInput.className = 'w-full px-3 py-2 text-xs font-medium';
     nameInput.addEventListener('input', () => {
       customName = nameInput.value;
     });
 
     const canAfford = preview ? state.coins >= preview.totalCost : false;
     const startBtn = createBtn(
-      preview ? `Incubar semilla (${preview.totalCost} oro)` : 'Incubar semilla',
-      `w-full py-2 border-2 border-[var(--c1)] text-xs font-bold ${
-        canAfford
-          ? 'bg-[var(--c24)] text-[var(--c4)] cursor-pointer'
-          : 'bg-[var(--c13)] text-[var(--c11)] cursor-not-allowed'
+      preview ? `Incubar semilla · ${preview.totalCost} oro` : 'Incubar semilla',
+      `w-full py-2.5 text-xs font-bold ${
+        canAfford ? 'ms-btn-primary cursor-pointer' : 'ms-btn-secondary opacity-45 cursor-not-allowed'
       }`,
       () => {
         if (!selectedSeedId) return;
@@ -493,7 +487,6 @@ export function createIncubatorUI(callbacks: IncubatorUiCallbacks): IncubatorUiC
     wrap.appendChild(footer);
     container.appendChild(wrap);
 
-    // Ensure getSolutionDef stays referenced if needed for tooltip expansion
     void getSolutionDef;
   };
 

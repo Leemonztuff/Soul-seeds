@@ -366,3 +366,17 @@ export function createSolutionPickupMesh3D(colorIndex: number, genTex: Generated
   g.add(bottle, neck);
   return g;
 }
+
+export function createItemPickupMesh3D(colorIndex: number, genTex: GeneratedTextures): THREE.Group {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshToonMaterial({ color: paletteHex(colorIndex), gradientMap: genTex.toonGradient });
+  const rimMat = new THREE.MeshToonMaterial({ color: paletteHex(RAMPS.moneda[1]), gradientMap: genTex.toonGradient });
+
+  const orb = new THREE.Mesh(toCleanNonIndexed(new THREE.DodecahedronGeometry(0.2, 0)), bodyMat);
+  orb.position.y = 0.25;
+  orb.castShadow = true;
+  const ring = new THREE.Mesh(toCleanNonIndexed(new THREE.CylinderGeometry(0.12, 0.14, 0.08, 6)), rimMat);
+  ring.position.y = 0.46;
+  g.add(orb, ring);
+  return g;
+}

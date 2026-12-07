@@ -1,13 +1,29 @@
 import itemsData from '../data/items.json';
-import { getSeedDef } from '../incubation/SeedDatabase';
-import { getSolutionDef } from '../incubation/SolutionDatabase';
+import { getAllSeeds, getSeedDef } from '../incubation/SeedDatabase';
+import { getAllSolutions, getSolutionDef } from '../incubation/SolutionDatabase';
+import type { ElementFamily, StatusEffectKind } from '../monsters/types';
+
+export type ItemEffectKind =
+  | 'heal_hp'
+  | 'heal_mp'
+  | 'heal_both'
+  | 'boost_obedience'
+  | 'cure_status'
+  | 'apply_regen'
+  | 'apply_shield'
+  | 'damage_enemy'
+  | 'grant_xp';
 
 export interface ItemDef {
   id: string;
   name: string;
   description: string;
-  effect: 'heal_hp' | 'heal_mp' | 'boost_obedience' | 'cure_status';
+  effect: ItemEffectKind;
   power: number;
+  mpPower?: number;
+  element?: ElementFamily;
+  sideEffect?: StatusEffectKind;
+  range?: number;
   buyPrice: number;
   sellPrice: number;
 }
@@ -46,42 +62,25 @@ export function getShopCatalog(): ShopCatalogEntry[] {
       sellPrice: it.sellPrice,
     });
   }
-  const seedIds = ['seed_ignis_ember', 'seed_sylva_sprout', 'seed_aqua_dew', 'seed_ignis_solar'];
-  for (const sid of seedIds) {
-    const s = getSeedDef(sid);
-    if (s) {
-      entries.push({
-        id: s.id,
-        category: 'seed',
-        name: s.name,
-        description: `${s.familyLabel} · Temps ${s.compatibleTemps[0]}-${s.compatibleTemps[s.compatibleTemps.length - 1]}`,
-        buyPrice: s.buyPrice,
-        sellPrice: s.sellPrice,
-      });
-    }
+  for (const s of getAllSeeds()) {
+    entries.push({
+      id: s.id,
+      category: 'seed',
+      name: s.name,
+      description: `${s.familyLabel} · Temps ${s.compatibleTemps[0]}-${s.compatibleTemps[s.compatibleTemps.length - 1]}`,
+      buyPrice: s.buyPrice,
+      sellPrice: s.sellPrice,
+    });
   }
-  const solIds = [
-    'sol_vital',
-    'sol_mental',
-    'sol_atk_fis',
-    'sol_def_fis',
-    'sol_def_men',
-    'sol_agilidad',
-    'sol_actuacion',
-    'sol_elemental',
-  ];
-  for (const solId of solIds) {
-    const sol = getSolutionDef(solId);
-    if (sol) {
-      entries.push({
-        id: sol.id,
-        category: 'solution',
-        name: sol.name,
-        description: `${sol.categoryLabel}: ${sol.description}`,
-        buyPrice: sol.buyPrice,
-        sellPrice: sol.sellPrice,
-      });
-    }
+  for (const sol of getAllSolutions()) {
+    entries.push({
+      id: sol.id,
+      category: 'solution',
+      name: sol.name,
+      description: `${sol.categoryLabel}: ${sol.description}`,
+      buyPrice: sol.buyPrice,
+      sellPrice: sol.sellPrice,
+    });
   }
   return entries;
 }

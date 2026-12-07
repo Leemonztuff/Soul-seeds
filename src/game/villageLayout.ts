@@ -66,83 +66,94 @@ export function computeGroundedModelTransform(
  */
 export const VILLAGE_LAYOUT = {
   clearingCenter: { x: -1.5, z: 0.4 } as Vec2XZ,
-  clearingFlatRadius: 12.6,
-  clearingBlendOuter: 16.4,
-  riverBaseX: 10.4,
+  clearingFlatRadius: 15.8,
+  clearingBlendOuter: 19.2,
+  riverBaseX: 14.6,
   bridgeZ: 4.6,
   playerSpawn: { x: -1.4, z: 1.2 } as Vec2XZ,
   coastalLighthouse: {
-    x: -21.5,
-    z: 35.2,
-    halfW: 1.9,
-    halfD: 1.9,
-    rotationY: -0.12,
+    x: -24.8,
+    z: 31.8,
+    halfW: 4.2,
+    halfD: 3.6,
+    rotationY: 0.35,
   } as RectFootprint,
 
   // North-West Homestead
-  cabin: { x: -4.2, z: -4.8, halfW: 2.35, halfD: 2.05, rotationY: 0 } as RectFootprint,
-  corral: { x: -8.8, z: -3.2, halfW: 1.4, halfD: 1.15, rotationY: 0.25 } as RectFootprint,
+  cabin: { x: -6.2, z: -5.4, halfW: 3.05, halfD: 2.65, rotationY: 0 } as RectFootprint,
+  corral: { x: -11.2, z: -3.5, halfW: 1.4, halfD: 1.15, rotationY: 0.25 } as RectFootprint,
 
   // West Science / Incubation Terrace
-  incubator: { x: -6.4, z: 1.6, radius: 0.92 } as CircleFootprint,
+  incubator: { x: -6.8, z: 1.8, radius: 0.92 } as CircleFootprint,
 
   // Central Town Square
-  well: { x: -0.4, z: -1.6, radius: 0.88 } as CircleFootprint,
-  campfire: { x: -1.8, z: 3.4, radius: 0.62 } as CircleFootprint,
-  bench: { x: -3.5, z: 4.1, rotationY: Math.PI * 0.72 },
+  well: { x: -0.6, z: -1.4, radius: 0.88 } as CircleFootprint,
+  campfire: { x: -1.8, z: 3.6, radius: 0.62 } as CircleFootprint,
+  bench: { x: -3.6, z: 4.3, rotationY: Math.PI * 0.72 },
 
   // North-East Training & Arena Grounds
-  training: { x: 2.2, z: -4.4, halfW: 1.62, halfD: 1.62, rotationY: 0 } as RectFootprint,
-  arena: { x: 3.8, z: -0.4, radius: 0.78, rotationY: Math.PI * 0.4 } as CircleFootprint,
+  training: { x: 0.8, z: -5.2, halfW: 1.5, halfD: 1.5, rotationY: 0 } as RectFootprint,
+  arena: { x: 2.6, z: -0.3, radius: 0.78, rotationY: Math.PI * 0.4 } as CircleFootprint,
 
   // South-East Market Corner (before the river bridge)
-  shop: { x: 2.8, z: 2.8, radius: 0.92, rotationY: -0.5 } as CircleFootprint,
+  shop: { x: 2.6, z: 3.0, radius: 0.92, rotationY: -0.5 } as CircleFootprint,
 
-  // North and East districts: homes, crafts, creature care, and river approach.
+  // North and East districts: homes, crafts, shrine figure, and river approach.
   districtBuildings: [
     {
       id: 'north_residence',
       modelPath: '/assets/building1/build01.glb',
       targetMaxDimension: BUILDING_TARGET_MAX_DIM.northResidence,
-      footprint: { x: 0.8, z: -8.5, halfW: 2.15, halfD: 1.85, rotationY: 0.12 },
-      approach: { x: 0.8, z: -6.55 },
+      footprint: { x: 0.6, z: -11.4, halfW: 3.45, halfD: 3.15, rotationY: 0.08 },
+      approach: { x: 0.6, z: -7.55 },
     },
     {
       id: 'east_forge',
       modelPath: '/assets/forge/forge.glb',
       targetMaxDimension: BUILDING_TARGET_MAX_DIM.eastForge,
-      footprint: { x: 7.1, z: -2.8, halfW: 2.05, halfD: 2.0, rotationY: 0.24 },
-      approach: { x: 7.1, z: -0.55 },
+      footprint: { x: 6.6, z: -4.2, halfW: 2.85, halfD: 3.35, rotationY: 0.2 },
+      approach: { x: 6.6, z: -0.45 },
     },
     {
       id: 'east_soul_trainer',
       modelPath: '/assets/soultrainer/soultrainer.glb',
       targetMaxDimension: BUILDING_TARGET_MAX_DIM.eastSoulTrainer,
-      footprint: { x: 7.1, z: 2.2, halfW: 2.05, halfD: 2.0, rotationY: -0.12 },
-      approach: { x: 7.1, z: -0.1 },
+      footprint: { x: 6.8, z: 1.6, halfW: 0.85, halfD: 0.55, rotationY: -0.18 },
+      approach: { x: 5.5, z: 1.6 },
     },
     {
       id: 'south_lantern',
       modelPath: '/assets/farol/farol.glb',
       targetMaxDimension: BUILDING_TARGET_MAX_DIM.southLantern,
-      footprint: { x: 4.4, z: 7.3, halfW: 1.05, halfD: 0.9, rotationY: 0.35 },
-      approach: { x: 4.4, z: 5.8 },
+      footprint: { x: 4.4, z: 7.4, halfW: 1.05, halfD: 0.9, rotationY: 0.35 },
+      approach: { x: 4.4, z: 5.9 },
     },
   ] satisfies readonly VillageBuilding[],
 
+  // Southern Embarcation Pier (extends out into the ocean bay)
+  southPier: {
+    x: -1.5,
+    startZ: 36.8,
+    endZ: 47.0,
+    halfWidth: 1.45,
+    deckY: 0.22,
+  },
+
   // Village NPCs (positioned cleanly outside building footprints)
   npcs: {
-    mentor: { x: -4.8, z: 2.4 } as Vec2XZ,
-    merchant: { x: 1.4, z: 3.6 } as Vec2XZ,
-    arena: { x: 2.5, z: -0.1 } as Vec2XZ,
+    mentor: { x: -5.0, z: 2.6 } as Vec2XZ,
+    merchant: { x: 1.2, z: 3.8 } as Vec2XZ,
+    arena: { x: 1.6, z: 0.1 } as Vec2XZ,
+    sailor: { x: -0.45, z: 44.8 } as Vec2XZ,
   },
 
   // Approach targets when tapping 3D POIs
   poiApproaches: {
-    incubator: { x: -5.1, z: 2.0 } as Vec2XZ,
-    shop: { x: 1.7, z: 3.3 } as Vec2XZ,
-    arena: { x: 2.7, z: 0.2 } as Vec2XZ,
-    training: { x: 1.8, z: -2.2 } as Vec2XZ,
+    incubator: { x: -5.4, z: 2.1 } as Vec2XZ,
+    shop: { x: 1.5, z: 3.5 } as Vec2XZ,
+    arena: { x: 1.8, z: 0.3 } as Vec2XZ,
+    training: { x: 0.8, z: -3.0 } as Vec2XZ,
+    pier: { x: -1.5, z: 45.2 } as Vec2XZ,
   },
 } as const;
 
@@ -168,28 +179,26 @@ function distToSegment(
 /**
  * Cobblestone village square and connecting flagstone avenues.
  */
-export function isOnVillagePath(x: number, z: number, bridgeX = 10.4): boolean {
+export function isOnVillagePath(x: number, z: number, bridgeX: number = VILLAGE_LAYOUT.riverBaseX): boolean {
   // Central cobblestone town plaza
   if (Math.hypot(x - -1.1, z - 0.9) < 2.25) return true;
   // North avenue to House front porch
-  if (distToSegment(x, z, -1.1, 0.9, VILLAGE_LAYOUT.cabin.x, VILLAGE_LAYOUT.cabin.z + 2.35) < 0.85) return true;
+  if (distToSegment(x, z, -1.1, 0.9, VILLAGE_LAYOUT.cabin.x, VILLAGE_LAYOUT.cabin.z + VILLAGE_LAYOUT.cabin.halfD + 0.55) < 0.88) return true;
   // West path to Incubator
   if (distToSegment(x, z, -1.1, 0.9, VILLAGE_LAYOUT.incubator.x + 1.0, VILLAGE_LAYOUT.incubator.z) < 0.82) return true;
   // North-East branch to Training Ring
   if (distToSegment(x, z, -0.5, 0.3, VILLAGE_LAYOUT.training.x - 0.2, VILLAGE_LAYOUT.training.z + 1.9) < 0.78) return true;
   // East branch to Arena Post
   if (distToSegment(x, z, -0.3, 0.7, VILLAGE_LAYOUT.arena.x - 0.7, VILLAGE_LAYOUT.arena.z + 0.3) < 0.78) return true;
-  // North residential lane from the square to the new homes.
-  if (distToSegment(x, z, -0.7, -0.1, 0.8, -6.55) < 0.78) return true;
-  // East market street linking the observatory, forge, and creature-care yard.
-  if (distToSegment(x, z, 0.1, 0.8, 4.9, 1.2) < 0.82) return true;
-  if (distToSegment(x, z, 4.9, 1.2, 5.0, -4.95) < 0.78) return true;
-  if (distToSegment(x, z, 5.0, -4.95, 6.1, -6.35) < 0.72) return true;
-  if (distToSegment(x, z, 5.3, -3.8, 7.1, -0.55) < 0.76) return true;
-  if (distToSegment(x, z, 5.0, 1.2, 7.1, 0.0) < 0.76) return true;
+  // North residential lane west of Training Ring to the Guild Residence porch.
+  if (distToSegment(x, z, -1.5, -0.2, -1.8, -7.55) < 0.8) return true;
+  if (distToSegment(x, z, -1.8, -7.55, 0.6, -7.55) < 0.8) return true;
+  // East market street linking the plaza, soul shrine, and forge entrance.
+  if (distToSegment(x, z, 0.1, 0.8, 5.5, 1.6) < 0.84) return true;
+  if (distToSegment(x, z, 5.5, 1.6, 6.6, -0.45) < 0.82) return true;
   // South garden lane and lantern plaza rejoin the existing meadow trail.
-  if (distToSegment(x, z, 4.9, 1.2, 4.4, 6.0) < 0.82) return true;
-  if (distToSegment(x, z, 4.4, 6.0, -1.6, 7.6) < 0.8) return true;
+  if (distToSegment(x, z, 4.9, 1.4, 4.4, 5.9) < 0.82) return true;
+  if (distToSegment(x, z, 4.4, 5.9, -1.6, 7.6) < 0.8) return true;
   // South-East main road past Shop to the Log Bridge
   if (distToSegment(x, z, -0.4, 1.2, bridgeX, VILLAGE_LAYOUT.bridgeZ, 0.95) < 0.92) return true;
   // Southern trail toward the river mouth and coastal lighthouse.
@@ -197,7 +206,20 @@ export function isOnVillagePath(x: number, z: number, bridgeX = 10.4): boolean {
   if (distToSegment(x, z, -1.6, 7.6, -8.5, 15.0) < 0.92) return true;
   if (distToSegment(x, z, -8.5, 15.0, -15.5, 23.0) < 0.92) return true;
   if (distToSegment(x, z, -15.5, 23.0, -18.9, 33.4) < 0.92) return true;
+  if (distToSegment(x, z, -18.9, 33.4, -20.5, 32.9) < 0.92) return true;
+  // Pier approach branch from the southern meadow directly to the dock entrance.
+  if (distToSegment(x, z, -1.6, 7.6, -2.0, 24.0) < 0.9) return true;
+  if (distToSegment(x, z, -2.0, 24.0, VILLAGE_LAYOUT.southPier.x, VILLAGE_LAYOUT.southPier.startZ + 0.5) < 1.05) return true;
   return false;
+}
+
+export function isOnMainPier(x: number, z: number): boolean {
+  const pier = VILLAGE_LAYOUT.southPier;
+  return Math.abs(x - pier.x) <= pier.halfWidth - 0.12 && z >= pier.startZ && z <= pier.endZ;
+}
+
+export function mainPierDeckHeightAt(x: number, z: number): number | null {
+  return isOnMainPier(x, z) ? VILLAGE_LAYOUT.southPier.deckY : null;
 }
 
 /**
@@ -256,5 +278,13 @@ export function isNearAnyVillageStructure(x: number, z: number, padding = 1.1): 
   if (Math.hypot(x - bench.x, z - bench.z) < 1.1 + padding) return true;
   if (Math.hypot(x - shop.x, z - shop.z) < shop.radius + padding) return true;
   if (Math.hypot(x - arena.x, z - arena.z) < arena.radius + padding) return true;
+  const pier = VILLAGE_LAYOUT.southPier;
+  if (
+    Math.abs(x - pier.x) <= pier.halfWidth + padding &&
+    z >= pier.startZ - padding &&
+    z <= pier.endZ + padding
+  ) {
+    return true;
+  }
   return false;
 }

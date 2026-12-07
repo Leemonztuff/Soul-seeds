@@ -1,11 +1,11 @@
 import { getMonsterSpecies, getSkillDef } from '../monsters/MonsterDatabase';
 import { createMonsterInstance } from '../monsters/MonsterFactory';
-import { computeSummonDelayTurns } from '../monsters/MonsterStats';
+import { computeSummonDelayTurns, getElementEffectiveness } from '../monsters/MonsterStats';
 import type { MonsterInstance } from '../monsters/types';
 import { getItemDef } from '../progression/InventorySystem';
 import { decideMonsterAction } from './CombatAI';
 import { createArenaGrid, getReachableTiles, getTileAt, isTileOccupied, manhattanDist } from './CombatGrid';
-import { calculateSkillEffect } from './DamageSystem';
+import { calculateSkillEffect, nextDeterministicRand } from './DamageSystem';
 import { buildTurnOrder } from './TurnSystem';
 import type {
   CombatEncounterConfig,
@@ -612,10 +612,74 @@ export function summonerUseItem(
   if (!active || !active.isSummoner || active.hasActed) return { state, used: false };
 
   const item = getItemDef(itemId);
+  if (!item || item.effect === 'grant_xp') return { state, used: false };
+
+  if (item.effect === 'damage_enemy') {
+    const enemy = state.units.find((u) => u.unitId === targetUnitId && u.alive && u.team === 'enemy');
+    if (!enemy) return { state, used: false };
+    const maxRange = item.range ?? 3;
+    if (manhattanDist(active.gx, active.gz, enemy.gx, enemy.gz) > maxRange) {
+      return { state, used: false };
+    }
+
+    const elem = item.element ?? 'normal';
+    const elementMult = getElementEffectiveness(elem, enemy.element);
+    const shieldMult = enemy.statuses.some((s) => s.kind === 'shield') ? 0.65 : 1.0;
+    const damage = Math.max(8, Math.round((item.power + active.elementalPower * 0.45) * elementMult * shieldMult));
+    const nextHp = Math.max(0, enemy.hp - damage);
+
+    let rngState = state.rngState;
+    let appliedSideEffect: 'burn' | 'poison' | 'stun' | null = null;
+    if (nextHp > 0 && item.sideEffect && item.sideEffect !== 'none' && item.sideEffect !== 'shield' && item.sideEffect !== 'regen') {
+      const roll = nextDeterministicRand(rngState);
+      rngState = roll.nextState;
+      if (roll.value < 0.55) {
+        appliedSideEffect = item.sideEffect;
+      }
+    }
+
+    const units = state.units.map((u) => {
+      if (u.unitId === active.unitId) {
+        return { ...u, hasActed: true };
+      }
+      if (u.unitId === enemy.unitId) {
+        const statuses = appliedSideEffect
+          ? [...u.statuses.filter((s) => s.kind !== appliedSideEffect), { kind: appliedSideEffect, turnsRemaining: 2 }]
+          : u.statuses;
+        return { ...u, hp: nextHp, alive: nextHp > 0, statuses };
+      }
+      return u;
+    });
+
+    let msg = `${item.name} impacta a ${enemy.name} (-${damage} PV)`;
+    if (elementMult > 1.1) msg += ' ¡Supereficaz!';
+    if (appliedSideEffect) msg += ` [${appliedSideEffect}]`;
+    const logs = [...state.log, msg];
+    if (nextHp === 0) logs.push(`¡${enemy.name} ha sido derrotado!`);
+
+    return {
+      used: true,
+      state: checkBattleEnd({
+        ...state,
+        units,
+        rngState,
+        lastEvent: makeCombatEvent(state, {
+          kind: 'special',
+          actorUnitId: active.unitId,
+          targetUnitId: enemy.unitId,
+          element: elem,
+          defeatedUnitId: nextHp === 0 ? enemy.unitId : undefined,
+        }),
+        log: logs,
+      }),
+    };
+  }
+
   const target = state.units.find((u) => u.unitId === targetUnitId && u.alive && u.team === 'player');
-  if (!item || !target) return { state, used: false };
+  if (!target) return { state, used: false };
 
   let msg = '';
+  let eventKind: CombatVisualEvent['kind'] | null = null;
   const units = state.units.map((u) => {
     if (u.unitId === active.unitId) {
       u = { ...u, hasActed: true };
@@ -624,12 +688,21 @@ export function summonerUseItem(
       if (item.effect === 'heal_hp') {
         const hp = Math.min(u.maxHp, u.hp + item.power);
         msg = `${item.name} restaura PV de ${u.name} (${hp}/${u.maxHp}).`;
+        eventKind = 'heal';
         return { ...u, hp };
       }
       if (item.effect === 'heal_mp') {
         const mp = Math.min(u.maxMp, u.mp + item.power);
         msg = `${item.name} restaura PM de ${u.name} (${mp}/${u.maxMp}).`;
+        eventKind = 'heal';
         return { ...u, mp };
+      }
+      if (item.effect === 'heal_both') {
+        const hp = Math.min(u.maxHp, u.hp + item.power);
+        const mp = Math.min(u.maxMp, u.mp + (item.mpPower ?? 12));
+        msg = `${item.name} restaura PV y PM de ${u.name} (${hp}/${u.maxHp} · ${mp}/${u.maxMp}).`;
+        eventKind = 'heal';
+        return { ...u, hp, mp };
       }
       if (item.effect === 'boost_obedience') {
         msg = `${item.name} refuerza la obediencia de ${u.name}.`;
@@ -637,17 +710,44 @@ export function summonerUseItem(
       }
       if (item.effect === 'cure_status') {
         msg = `${item.name} limpia los estados alterados de ${u.name}.`;
+        eventKind = 'heal';
         return { ...u, statuses: [] };
+      }
+      if (item.effect === 'apply_regen') {
+        msg = `${item.name} otorga regeneración a ${u.name} (${item.power} turnos).`;
+        eventKind = 'heal';
+        return {
+          ...u,
+          statuses: [...u.statuses.filter((s) => s.kind !== 'regen'), { kind: 'regen' as const, turnsRemaining: item.power }],
+        };
+      }
+      if (item.effect === 'apply_shield') {
+        msg = `${item.name} envuelve a ${u.name} con un escudo protector.`;
+        eventKind = 'shield';
+        return {
+          ...u,
+          statuses: [...u.statuses.filter((s) => s.kind !== 'shield'), { kind: 'shield' as const, turnsRemaining: item.power }],
+        };
       }
     }
     return u;
   });
+
+  if (!msg) return { state, used: false };
 
   return {
     used: true,
     state: {
       ...state,
       units,
+      lastEvent: eventKind
+        ? makeCombatEvent(state, {
+            kind: eventKind,
+            actorUnitId: active.unitId,
+            targetUnitId: target.unitId,
+            element: target.element,
+          })
+        : state.lastEvent,
       log: [...state.log, msg],
     },
   };
@@ -730,6 +830,7 @@ export function executeActiveMonsterAITurn(
           kind: 'heal',
           actorUnitId: mover.unitId,
           targetUnitId: latestTarget.unitId,
+          skillId: skill.id,
           element: skill.element,
         });
       } else if (outcome.isShield) {
@@ -740,6 +841,7 @@ export function executeActiveMonsterAITurn(
           kind: 'shield',
           actorUnitId: mover.unitId,
           targetUnitId: latestTarget.unitId,
+          skillId: skill.id,
           element: skill.element,
         });
       } else {
@@ -766,6 +868,7 @@ export function executeActiveMonsterAITurn(
           kind: isSpecialSkill ? 'special' : 'attack',
           actorUnitId: mover.unitId,
           targetUnitId: latestTarget.unitId,
+          skillId: skill.id,
           element: skill.element,
           defeatedUnitId: nextHp === 0 ? latestTarget.unitId : undefined,
         });

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
   buildBarrelRoofShell,
   buildClosedPrismXY,
@@ -15,6 +15,223 @@ import { computeGroundedModelTransform } from '../game/villageLayout';
 import type { GeneratedTextures } from './textures';
 
 import { BUILDING_TARGET_MAX_DIM } from '../core/scales';
+
+const MAX_CONCURRENT_GLB_LOADS = 2;
+let activeGlbLoads = 0;
+const glbLoadQueue: Array<() => void> = [];
+const glbBufferCache = new Map<string, Promise<ArrayBuffer>>();
+
+function enqueueGlbTask<T>(task: () => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const run = () => {
+      activeGlbLoads += 1;
+      task()
+        .then(resolve, reject)
+        .finally(() => {
+          activeGlbLoads = Math.max(0, activeGlbLoads - 1);
+          const next = glbLoadQueue.shift();
+          if (next) next();
+        });
+    };
+    if (activeGlbLoads < MAX_CONCURRENT_GLB_LOADS) {
+      run();
+    } else {
+      glbLoadQueue.push(run);
+    }
+  });
+}
+
+function fetchBufferViaXhr(url: string): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.responseType = 'arraybuffer';
+    xhr.onload = () => {
+      if ((xhr.status >= 200 && xhr.status < 300) || xhr.status === 0) {
+        if (xhr.response instanceof ArrayBuffer && xhr.response.byteLength > 0) {
+          resolve(xhr.response);
+          return;
+        }
+        reject(new Error(`Empty GLB response from ${url}`));
+        return;
+      }
+      reject(new Error(`HTTP ${xhr.status} loading ${url}`));
+    };
+    xhr.onerror = () => reject(new Error(`XHR network error loading ${url}`));
+    xhr.ontimeout = () => reject(new Error(`XHR timeout loading ${url}`));
+    xhr.send();
+  });
+}
+
+async function fetchGlbArrayBuffer(url: string): Promise<ArrayBuffer> {
+  const retryDelays = [250, 700, 1500];
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
+    try {
+      const response = await fetch(url, { credentials: 'same-origin' });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} loading ${url}`);
+      }
+      return await response.arrayBuffer();
+    } catch (fetchErr) {
+      lastError = fetchErr;
+      try {
+        return await fetchBufferViaXhr(url);
+      } catch (xhrErr) {
+        lastError = xhrErr;
+      }
+    }
+
+    if (attempt < retryDelays.length) {
+      await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]));
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error(`Unable to load GLB ${url}`);
+}
+
+interface GlbImageSourceDef {
+  bufferView?: number;
+  mimeType?: string;
+  uri?: string;
+  extras?: Record<string, unknown>;
+}
+
+function toCleanArrayBuffer(data: ArrayBuffer | ArrayBufferView): ArrayBuffer {
+  if (data instanceof ArrayBuffer) {
+    return data;
+  }
+  const copy = new Uint8Array(data.byteLength);
+  copy.set(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+  return copy.buffer;
+}
+
+async function decodeImageBlobToTexture(blob: Blob): Promise<THREE.Texture> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(blob, {
+        premultiplyAlpha: 'none',
+        colorSpaceConversion: 'none',
+      });
+      const texture = new THREE.Texture(bitmap);
+      texture.needsUpdate = true;
+      return texture;
+    } catch {
+      // Fall back to HTMLImageElement + data URL when createImageBitmap fails.
+    }
+  }
+
+  if (typeof FileReader !== 'undefined' && typeof Image !== 'undefined') {
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          resolve(reader.result);
+        } else {
+          reject(new Error('FileReader did not produce a data URL'));
+        }
+      };
+      reader.onerror = () => reject(reader.error ?? new Error('Failed to read GLB texture blob'));
+      reader.readAsDataURL(blob);
+    });
+
+    return await new Promise<THREE.Texture>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const texture = new THREE.Texture(img);
+        texture.needsUpdate = true;
+        resolve(texture);
+      };
+      img.onerror = () => reject(new Error('Failed to decode embedded GLB texture image'));
+      img.src = dataUrl;
+    });
+  }
+
+  throw new Error('No image decoder available for embedded GLB texture');
+}
+
+export function configureDirectGlbTextureLoader(loader: GLTFLoader): GLTFLoader {
+  loader.register((parser) => {
+    const textureLoaderFallback = new THREE.TextureLoader(parser.options.manager);
+    textureLoaderFallback.setCrossOrigin(parser.options.crossOrigin);
+    textureLoaderFallback.setWithCredentials(parser.options.withCredentials);
+    textureLoaderFallback.setRequestHeader(parser.options.requestHeader);
+    parser.textureLoader = textureLoaderFallback;
+
+    const origLoadImageSource = parser.loadImageSource.bind(parser);
+    const embeddedSourceCache = new Map<number, Promise<THREE.Texture>>();
+
+    parser.loadImageSource = (sourceIndex: number, activeLoader: THREE.Loader): Promise<THREE.Texture> => {
+      const cached = embeddedSourceCache.get(sourceIndex);
+      if (cached) {
+        return cached.then((texture) => texture.clone());
+      }
+
+      const jsonObj = parser.json as { images?: GlbImageSourceDef[] } | undefined;
+      const sourceDef = Array.isArray(jsonObj?.images) ? jsonObj.images[sourceIndex] : undefined;
+      const isKtx2 =
+        'isKTX2Loader' in activeLoader &&
+        (activeLoader as { isKTX2Loader?: boolean }).isKTX2Loader === true;
+
+      if (sourceDef && typeof sourceDef.bufferView === 'number' && !isKtx2) {
+        const mimeType =
+          typeof sourceDef.mimeType === 'string' && sourceDef.mimeType.length > 0
+            ? sourceDef.mimeType
+            : 'image/png';
+        const bufferViewIndex = sourceDef.bufferView;
+
+        const pending = parser
+          .getDependency('bufferView', bufferViewIndex)
+          .then(async (bufferView: unknown) => {
+            if (!(bufferView instanceof ArrayBuffer) && !ArrayBuffer.isView(bufferView)) {
+              throw new Error(`Invalid GLB image bufferView ${bufferViewIndex}`);
+            }
+            const blob = new Blob([toCleanArrayBuffer(bufferView)], { type: mimeType });
+            const texture = await decodeImageBlobToTexture(blob);
+            if (sourceDef.extras && typeof sourceDef.extras === 'object') {
+              texture.userData = { ...texture.userData, ...sourceDef.extras };
+            }
+            texture.userData.mimeType = mimeType;
+            return texture;
+          });
+
+        embeddedSourceCache.set(sourceIndex, pending);
+        return pending;
+      }
+
+      return origLoadImageSource(sourceIndex, activeLoader);
+    };
+
+    return { name: 'DIRECT_BUFFER_IMAGE_LOADER' };
+  });
+
+  return loader;
+}
+
+function loadGlbScene(modelPath: string): Promise<GLTF> {
+  const resolvedUrl =
+    typeof window !== 'undefined' ? new URL(modelPath, window.location.href).href : modelPath;
+  const lastSlash = resolvedUrl.lastIndexOf('/');
+  const resourcePath = lastSlash >= 0 ? resolvedUrl.slice(0, lastSlash + 1) : '';
+
+  let bufferPromise = glbBufferCache.get(resolvedUrl);
+  if (!bufferPromise) {
+    bufferPromise = enqueueGlbTask(() => fetchGlbArrayBuffer(resolvedUrl)).catch((err) => {
+      glbBufferCache.delete(resolvedUrl);
+      throw err;
+    });
+    glbBufferCache.set(resolvedUrl, bufferPromise);
+  }
+
+  return bufferPromise.then(
+    (buffer) =>
+      new Promise<GLTF>((resolve, reject) => {
+        const loader = configureDirectGlbTextureLoader(new GLTFLoader());
+        loader.parse(buffer.slice(0), resourcePath, resolve, reject);
+      }),
+  );
+}
 
 export type CabinVariant = 'barrel' | 'gable' | 'turret';
 
@@ -96,74 +313,74 @@ function addProceduralCabin(
     group.add(mesh);
   };
 
-  const plinth = boxAt(3.9, 0.38, 3.5, 0, 0.19, 0);
-  const lowerStep = boxAt(4.15, 0.14, 3.75, 0, 0.07, 0);
+  const plinth = boxAt(5.2, 0.46, 4.6, 0, 0.23, 0);
+  const lowerStep = boxAt(5.55, 0.16, 4.95, 0, 0.08, 0);
   addMesh('cabin_stone_plinth_steps', mergeCleanGeometries([plinth, lowerStep]), stoneMat);
 
-  const walls = boxAt(3.35, 2.45, 2.95, 0, 1.48, 0);
+  const walls = boxAt(4.55, 3.25, 3.95, 0, 1.98, 0);
   const gable = buildClosedPrismXY(
-    [[-1.675, 0], [1.675, 0], [0, 1.25]],
-    -1.475,
-    1.475,
+    [[-2.275, 0], [2.275, 0], [0, 1.68]],
+    -1.975,
+    1.975,
     2,
   );
-  gable.translate(0, 2.705, 0);
+  gable.translate(0, 3.605, 0);
   addMesh('cabin_wood_walls_gables', mergeCleanGeometries([walls, gable]), wallMat);
 
   let roof: THREE.BufferGeometry;
   if (variant === 'barrel') {
-    roof = buildBarrelRoofShell(3.85, 1.82, 0.28, 12, 0.72, 2);
-    roof.translate(0, 2.72, 0);
+    roof = buildBarrelRoofShell(5.2, 2.45, 0.36, 12, 0.95, 2);
+    roof.translate(0, 3.62, 0);
   } else if (variant === 'gable') {
     roof = buildClosedPrismXY(
-      [[-2.0, 0], [0, 1.55], [2.0, 0]],
-      -1.85,
-      1.85,
+      [[-2.7, 0], [0, 2.08], [2.7, 0]],
+      -2.48,
+      2.48,
       2,
     );
-    roof.translate(0, 2.78, 0);
+    roof.translate(0, 3.7, 0);
   } else {
-    const tower = boxAt(1.05, 1.15, 1.05, 0, 3.25, -0.2);
+    const tower = boxAt(1.4, 1.52, 1.4, 0, 4.35, -0.25);
     const towerRoof = buildClosedPrismXY(
-      [[-0.8, 0], [0, 0.72], [0.8, 0]],
-      -0.82,
-      0.82,
+      [[-1.08, 0], [0, 0.96], [1.08, 0]],
+      -1.1,
+      1.1,
       2,
     );
-    towerRoof.translate(0, 3.82, -0.2);
+    towerRoof.translate(0, 5.1, -0.25);
     const mainRoof = buildClosedPrismXY(
-      [[-2.0, 0], [0, 1.35], [2.0, 0]],
-      -1.82,
-      1.82,
+      [[-2.7, 0], [0, 1.82], [2.7, 0]],
+      -2.45,
+      2.45,
       2,
     );
-    mainRoof.translate(0, 2.68, 0);
+    mainRoof.translate(0, 3.58, 0);
     roof = mergeCleanGeometries([tower, towerRoof, mainRoof]);
   }
   addMesh('cabin_roof_tiles', roof, roofMat);
 
   const trimParts = [
-    boxAt(0.82, 1.72, 0.16, 0, 0.98, 1.53),
-    boxAt(0.58, 0.78, 0.58, 1.02, 3.05, -0.72),
-    boxAt(0.82, 0.12, 0.68, 1.02, 3.94, -0.72),
-    boxAt(0.96, 0.14, 0.16, 0, 1.91, 1.57),
+    boxAt(1.12, 2.22, 0.2, 0, 1.32, 2.04),
+    boxAt(0.76, 1.04, 0.76, 1.38, 4.1, -0.95),
+    boxAt(1.08, 0.16, 0.9, 1.38, 5.28, -0.95),
+    boxAt(1.3, 0.18, 0.22, 0, 2.52, 2.1),
   ];
   addMesh('cabin_trim_chimney_dormer', mergeCleanGeometries(trimParts), trimMat);
 
   const windowFrameParts: THREE.BufferGeometry[] = [];
   const windowGlassParts: THREE.BufferGeometry[] = [];
-  for (const x of [-1.0, 1.0]) {
-    const y = 1.85;
-    const z = 1.5;
+  for (const x of [-1.36, 1.36]) {
+    const y = 2.45;
+    const z = 2.02;
     windowFrameParts.push(
-      boxAt(0.72, 0.1, 0.13, x, y - 0.43, z),
-      boxAt(0.72, 0.1, 0.13, x, y + 0.43, z),
-      boxAt(0.1, 0.76, 0.13, x - 0.31, y, z),
-      boxAt(0.1, 0.76, 0.13, x + 0.31, y, z),
-      boxAt(0.08, 0.66, 0.1, x, y, z + 0.04),
-      boxAt(0.62, 0.08, 0.1, x, y, z + 0.04),
+      boxAt(0.92, 0.12, 0.16, x, y - 0.54, z),
+      boxAt(0.92, 0.12, 0.16, x, y + 0.54, z),
+      boxAt(0.12, 0.96, 0.16, x - 0.4, y, z),
+      boxAt(0.12, 0.96, 0.16, x + 0.4, y, z),
+      boxAt(0.1, 0.84, 0.12, x, y, z + 0.05),
+      boxAt(0.78, 0.1, 0.12, x, y, z + 0.05),
     );
-    windowGlassParts.push(boxAt(0.48, 0.56, 0.035, x, y, z + 0.05));
+    windowGlassParts.push(boxAt(0.62, 0.72, 0.04, x, y, z + 0.06));
   }
   addMesh('cabin_window_frames', mergeCleanGeometries(windowFrameParts), trimMat);
   const glassMaterial = new THREE.MeshStandardMaterial({
@@ -177,11 +394,11 @@ function addProceduralCabin(
   addMesh('cabin_windows_glass', mergeCleanGeometries(windowGlassParts), glassMaterial);
 
   const archParts = [
-    boxAt(0.16, 1.68, 0.24, -0.52, 0.88, 1.58),
-    boxAt(0.16, 1.68, 0.24, 0.52, 0.88, 1.58),
-    boxAt(0.92, 0.16, 0.24, 0, 1.78, 1.58),
-    boxAt(0.36, 0.18, 0.25, -0.28, 1.91, 1.58),
-    boxAt(0.36, 0.18, 0.25, 0.28, 1.91, 1.58),
+    boxAt(0.2, 2.18, 0.3, -0.68, 1.15, 2.12),
+    boxAt(0.2, 2.18, 0.3, 0.68, 1.15, 2.12),
+    boxAt(1.22, 0.2, 0.3, 0, 2.34, 2.12),
+    boxAt(0.46, 0.22, 0.32, -0.38, 2.52, 2.12),
+    boxAt(0.46, 0.22, 0.32, 0.38, 2.52, 2.12),
   ];
   addMesh('cabin_arch_blocks', mergeCleanGeometries(archParts), stoneMat);
 
@@ -192,12 +409,12 @@ function addProceduralCabin(
     roughness: 0.35,
   });
   lanternMaterials.push(lanternMaterial);
-  const lanternGeo = createBoxSolid(0.18, 0.28, 0.16, 1, false);
-  lanternGeo.translate(0.64, 1.75, 1.62);
+  const lanternGeo = createBoxSolid(0.22, 0.34, 0.2, 1, false);
+  lanternGeo.translate(0.84, 2.32, 2.18);
   addMesh('cabin_entry_lantern', lanternGeo, lanternMaterial);
 
-  const lanternLight = new THREE.PointLight(paletteHex(ROLES.uiOrange), 0, 4.5, 2);
-  lanternLight.position.set(0.64, 1.72, 1.82);
+  const lanternLight = new THREE.PointLight(paletteHex(ROLES.uiOrange), 0, 5.5, 2);
+  lanternLight.position.set(0.84, 2.28, 2.42);
   group.add(lanternLight);
   lanternLights.push(lanternLight);
 }
@@ -228,10 +445,8 @@ export function createCabin(
     );
 
   if (typeof window !== 'undefined') {
-    const loader = new GLTFLoader();
-    loader.load(
-      '/assets/hause.glb',
-      (gltf) => {
+    loadGlbScene('/assets/hause.glb')
+      .then((gltf) => {
         const model = gltf.scene;
         model.position.set(0, 0, 0);
         model.rotation.set(0, 0, 0);
@@ -272,13 +487,11 @@ export function createCabin(
         lanternLights.push(porchLight);
 
         group.add(model);
-      },
-      undefined,
-      (err) => {
-        console.error('Failed to load /assets/hause.glb:', err);
+      })
+      .catch((err) => {
+        console.warn('Using procedural cabin fallback after GLB load failure:', err);
         buildFallback();
-      },
-    );
+      });
   } else {
     buildFallback();
   }
@@ -304,6 +517,71 @@ export function createCabin(
   };
 }
 
+function attachVillageAccentLight(group: THREE.Group, modelPath: string, targetMaxDimension: number): void {
+  if (modelPath.includes('faro.glb')) {
+    const beaconLight = new THREE.PointLight(paletteHex(ROLES.goldenSun), 2.8, 32, 1.35);
+    beaconLight.position.set(0, targetMaxDimension * 0.88, 0);
+    group.add(beaconLight);
+    group.userData.accentLight = beaconLight;
+    group.userData.accentBase = 1.4;
+    group.userData.accentNightBoost = 3.8;
+  } else if (modelPath.includes('farol.glb')) {
+    const lanternLight = new THREE.PointLight(paletteHex(ROLES.lanternLight), 1.4, 11, 1.6);
+    lanternLight.position.set(0, targetMaxDimension * 0.82, 0.35);
+    group.add(lanternLight);
+    group.userData.accentLight = lanternLight;
+    group.userData.accentBase = 0.55;
+    group.userData.accentNightBoost = 2.4;
+  } else if (modelPath.includes('forge.glb')) {
+    const forgeLight = new THREE.PointLight(paletteHex(ROLES.campfireLight), 1.3, 9, 1.7);
+    forgeLight.position.set(0, 1.1, 1.5);
+    group.add(forgeLight);
+    group.userData.accentLight = forgeLight;
+    group.userData.accentBase = 0.7;
+    group.userData.accentNightBoost = 1.9;
+  }
+}
+
+function addVillageModelFallback(
+  group: THREE.Group,
+  modelPath: string,
+  targetMaxDimension: number,
+  genTex?: GeneratedTextures,
+): void {
+  const stoneMat = new THREE.MeshToonMaterial({
+    color: paletteHex(RAMPS.roca_lado[2]),
+    map: genTex?.textures.stoneWall ?? null,
+    gradientMap: genTex?.toonGradient ?? null,
+  });
+  const roofMat = new THREE.MeshToonMaterial({
+    color: paletteHex(RAMPS.tejas[1]),
+    map: genTex?.textures.tiles ?? null,
+    gradientMap: genTex?.toonGradient ?? null,
+  });
+  const w = Math.max(1.2, targetMaxDimension * 0.48);
+  const h = Math.max(1.8, targetMaxDimension * 0.65);
+  const body = createBoxSolid(w, h, w, 1, false);
+  body.translate(0, h * 0.5, 0);
+  const bodyMesh = new THREE.Mesh(body, stoneMat);
+  bodyMesh.castShadow = true;
+  bodyMesh.receiveShadow = true;
+
+  const capH = Math.max(0.6, targetMaxDimension * 0.28);
+  const cap = buildClosedPrismXY(
+    [[-w * 0.56, 0], [0, capH], [w * 0.56, 0]],
+    -w * 0.56,
+    w * 0.56,
+    1,
+  );
+  cap.translate(0, h, 0);
+  const capMesh = new THREE.Mesh(cap, roofMat);
+  capMesh.castShadow = true;
+  capMesh.receiveShadow = true;
+
+  group.add(bodyMesh, capMesh);
+  attachVillageAccentLight(group, modelPath, targetMaxDimension);
+}
+
 export function createVillageModel(
   modelPath: string,
   targetMaxDimension: number,
@@ -312,22 +590,28 @@ export function createVillageModel(
   const group = new THREE.Group();
   group.name = `village_model_${modelPath.split('/').filter(Boolean).at(-1) ?? 'building'}`;
 
-  const loader = new GLTFLoader();
-  loader.load(
-    modelPath,
-    (gltf) => {
+  if (typeof window === 'undefined') {
+    addVillageModelFallback(group, modelPath, targetMaxDimension, genTex);
+    return group;
+  }
+
+  loadGlbScene(modelPath)
+    .then((gltf) => {
       const model = gltf.scene;
       model.updateMatrixWorld(true);
       const bounds = new THREE.Box3().setFromObject(model);
       if (bounds.isEmpty()) {
-        console.error(`Village model has no renderable bounds: ${modelPath}`);
+        console.warn(`Village model has no renderable bounds, using fallback: ${modelPath}`);
+        addVillageModelFallback(group, modelPath, targetMaxDimension, genTex);
         return;
       }
 
+      const groundSinkOffset = modelPath.includes('faro.glb') ? 0.45 : 0;
       const transform = computeGroundedModelTransform(
         [bounds.min.x, bounds.min.y, bounds.min.z],
         [bounds.max.x, bounds.max.y, bounds.max.z],
         targetMaxDimension,
+        groundSinkOffset,
       );
       model.scale.setScalar(transform.scale);
       model.position.set(...transform.offset);
@@ -341,34 +625,13 @@ export function createVillageModel(
         convertGlbMeshToToon(mesh, genTex);
       });
 
-      if (modelPath.includes('faro.glb')) {
-        const beaconLight = new THREE.PointLight(paletteHex(ROLES.goldenSun), 2.4, 22, 1.4);
-        beaconLight.position.set(0, targetMaxDimension * 0.88, 0);
-        group.add(beaconLight);
-        group.userData.accentLight = beaconLight;
-        group.userData.accentBase = 1.1;
-        group.userData.accentNightBoost = 3.2;
-      } else if (modelPath.includes('farol.glb')) {
-        const lanternLight = new THREE.PointLight(paletteHex(ROLES.lanternLight), 1.4, 11, 1.6);
-        lanternLight.position.set(0, targetMaxDimension * 0.82, 0.35);
-        group.add(lanternLight);
-        group.userData.accentLight = lanternLight;
-        group.userData.accentBase = 0.55;
-        group.userData.accentNightBoost = 2.4;
-      } else if (modelPath.includes('forge.glb')) {
-        const forgeLight = new THREE.PointLight(paletteHex(ROLES.campfireLight), 1.3, 9, 1.7);
-        forgeLight.position.set(0, 1.1, 1.5);
-        group.add(forgeLight);
-        group.userData.accentLight = forgeLight;
-        group.userData.accentBase = 0.7;
-        group.userData.accentNightBoost = 1.9;
-      }
-
+      attachVillageAccentLight(group, modelPath, targetMaxDimension);
       group.add(model);
-    },
-    undefined,
-    (error) => console.error(`Failed to load village model ${modelPath}:`, error),
-  );
+    })
+    .catch((error) => {
+      console.warn(`Using procedural fallback for village model ${modelPath}:`, error);
+      addVillageModelFallback(group, modelPath, targetMaxDimension, genTex);
+    });
 
   return group;
 }

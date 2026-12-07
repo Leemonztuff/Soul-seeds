@@ -1,5 +1,7 @@
 import {
   CURRENT_SAVE_VERSION,
+  type ContinentId,
+  type EncyclopediaProgress,
   type QualityLevel,
   type QuestProgress,
   type SaveDataV2,
@@ -7,6 +9,7 @@ import {
 } from './SaveManager';
 import { createMonsterInstance } from '../monsters/MonsterFactory';
 import type { MonsterInstance } from '../monsters/types';
+import { syncEncyclopediaWithState } from '../progression/EncyclopediaSystem';
 import { createInitialQuests } from '../progression/QuestSystem';
 import type { TacticalCombatState } from '../combat/types';
 
@@ -18,6 +21,7 @@ export type ModalKind =
   | 'shop'
   | 'inventory'
   | 'quests'
+  | 'encyclopedia'
   | 'save'
   | 'settings'
   | 'devtools'
@@ -26,7 +30,7 @@ export type ModalKind =
 export type CombatUiMode = 'idle' | 'move' | 'attack' | 'summon' | 'item' | 'recover' | 'inspect';
 
 export interface WorldPoi {
-  type: 'incubator' | 'shop' | 'arena' | 'npc' | 'wildEnemy' | 'seedPickup' | 'solutionPickup';
+  type: 'incubator' | 'shop' | 'arena' | 'npc' | 'wildEnemy' | 'seedPickup' | 'solutionPickup' | 'itemPickup' | 'boat' | 'rest';
   id: string;
   title: string;
   subtitle: string;
@@ -35,7 +39,7 @@ export interface WorldPoi {
 
 export interface WorldGatherPickup {
   id: string;
-  kind: 'seed' | 'solution';
+  kind: 'seed' | 'solution' | 'item';
   itemId: string;
   name: string;
   x: number;
@@ -72,6 +76,7 @@ export interface MonsterSeedGameState {
   summonerXp: number;
   summonerLevel: number;
   playerPos: { x: number; z: number };
+  currentContinent: ContinentId;
   currentZone: ZoneId;
   unlockedZones: ZoneId[];
   discoveredSeeds: string[];
@@ -85,8 +90,10 @@ export interface MonsterSeedGameState {
   qualityLevel: QualityLevel;
   soundEnabled: boolean;
   defeatedEnemies: string[];
+  wildCooldownUntilHours: Record<string, number>;
   gatheredWorldSeeds: number;
   gatheredWorldSolutions: number;
+  encyclopedia: EncyclopediaProgress;
   nearbyPoi: WorldPoi | null;
   dialogue: string | null;
   dialogModal: { speaker: string; text: string } | null;
@@ -124,6 +131,25 @@ export function createNewGameState(seed = 101): MonsterSeedGameState {
     },
   });
 
+  const initialSeeds = ['seed_sylva_sprout', 'seed_ignis_ember', 'seed_aqua_dew'];
+  const initialSeedsInv = {
+    seed_sylva_sprout: 1,
+    seed_ignis_ember: 1,
+    seed_aqua_dew: 1,
+  };
+  const initialSolutionsInv = {
+    sol_vital: 1,
+    sol_atk_fis: 1,
+    sol_agilidad: 1,
+  };
+  const initialItemsInv = {
+    item_herb: 3,
+    item_ether: 1,
+    item_meadow_nectar: 1,
+    item_ember_flask: 1,
+  };
+  const initialZones: ZoneId[] = ['pueblo_central', 'pradera_rio'];
+
   return {
     seed,
     screen: 'loading',
@@ -139,23 +165,13 @@ export function createNewGameState(seed = 101): MonsterSeedGameState {
     summonerXp: 0,
     summonerLevel: 1,
     playerPos: { x: -1.4, z: 1.2 },
+    currentContinent: 'valle_inicial',
     currentZone: 'pueblo_central',
-    unlockedZones: ['pueblo_central', 'pradera_rio'],
-    discoveredSeeds: ['seed_sylva_sprout', 'seed_ignis_ember', 'seed_aqua_dew'],
-    seedsInventory: {
-      seed_sylva_sprout: 1,
-      seed_ignis_ember: 1,
-      seed_aqua_dew: 1,
-    },
-    solutionsInventory: {
-      sol_vital: 1,
-      sol_atk_fis: 1,
-      sol_agilidad: 1,
-    },
-    itemsInventory: {
-      item_herb: 3,
-      item_ether: 1,
-    },
+    unlockedZones: initialZones,
+    discoveredSeeds: initialSeeds,
+    seedsInventory: initialSeedsInv,
+    solutionsInventory: initialSolutionsInv,
+    itemsInventory: initialItemsInv,
     monsters: [starter],
     quests: createInitialQuests(),
     arenaWins: 0,
@@ -163,8 +179,20 @@ export function createNewGameState(seed = 101): MonsterSeedGameState {
     qualityLevel: 'medium',
     soundEnabled: true,
     defeatedEnemies: [],
+    wildCooldownUntilHours: {},
     gatheredWorldSeeds: 0,
     gatheredWorldSolutions: 0,
+    encyclopedia: syncEncyclopediaWithState({
+      discoveredSeeds: initialSeeds,
+      seedsInventory: initialSeedsInv,
+      solutionsInventory: initialSolutionsInv,
+      itemsInventory: initialItemsInv,
+      monsters: [starter],
+      unlockedZones: initialZones,
+      currentZone: 'pueblo_central',
+      arenaWins: 0,
+      defeatedEnemies: [],
+    }),
     nearbyPoi: null,
     dialogue: null,
     dialogModal: null,
@@ -194,6 +222,7 @@ export function exportStateToSaveData(state: MonsterSeedGameState): SaveDataV2 {
     summonerXp: state.summonerXp,
     summonerLevel: state.summonerLevel,
     playerPos: { ...state.playerPos },
+    currentContinent: state.currentContinent,
     currentZone: state.currentZone,
     unlockedZones: [...state.unlockedZones],
     discoveredSeeds: [...state.discoveredSeeds],
@@ -218,13 +247,53 @@ export function exportStateToSaveData(state: MonsterSeedGameState): SaveDataV2 {
     qualityLevel: state.qualityLevel,
     soundEnabled: state.soundEnabled,
     defeatedEnemies: [...state.defeatedEnemies],
+    wildCooldownUntilHours: { ...state.wildCooldownUntilHours },
     gatheredWorldSeeds: state.gatheredWorldSeeds,
     gatheredWorldSolutions: state.gatheredWorldSolutions,
+    encyclopedia: {
+      ...state.encyclopedia,
+      seenSpecies: [...state.encyclopedia.seenSpecies],
+      obtainedSpecies: [...state.encyclopedia.obtainedSpecies],
+      mutatedSpecies: [...state.encyclopedia.mutatedSpecies],
+      discoveredSeeds: [...state.encyclopedia.discoveredSeeds],
+      discoveredSolutions: [...state.encyclopedia.discoveredSolutions],
+      discoveredItems: [...state.encyclopedia.discoveredItems],
+      discoveredSkills: [...state.encyclopedia.discoveredSkills],
+      discoveredRecipes: [...state.encyclopedia.discoveredRecipes],
+      discoveredZones: [...state.encyclopedia.discoveredZones],
+      milestones: [...state.encyclopedia.milestones],
+    },
   };
 }
 
 export function hydrateStateFromSaveData(save: SaveDataV2): MonsterSeedGameState {
   const base = createNewGameState(save.seed);
+  const monsters = save.monsters.map((m) => ({
+    ...m,
+    behavior: { ...m.behavior },
+    skills: [...m.skills],
+    competencies: { ...m.competencies },
+    paletteColors: [...m.paletteColors] as [number, number, number],
+    incubationHistory: {
+      ...m.incubationHistory,
+      solutionsUsed: [...m.incubationHistory.solutionsUsed],
+      mutation: { ...m.incubationHistory.mutation },
+    },
+  }));
+  const defeatedEnemies = [...save.defeatedEnemies];
+  const encyclopedia = syncEncyclopediaWithState({
+    encyclopedia: save.encyclopedia,
+    discoveredSeeds: save.discoveredSeeds,
+    seedsInventory: save.seedsInventory,
+    solutionsInventory: save.solutionsInventory,
+    itemsInventory: save.itemsInventory,
+    monsters,
+    unlockedZones: save.unlockedZones,
+    currentZone: save.currentZone,
+    arenaWins: save.arenaWins,
+    defeatedEnemies,
+  });
+
   return {
     ...base,
     screen: 'playing',
@@ -239,32 +308,24 @@ export function hydrateStateFromSaveData(save: SaveDataV2): MonsterSeedGameState
     summonerXp: save.summonerXp,
     summonerLevel: save.summonerLevel,
     playerPos: { ...save.playerPos },
+    currentContinent: save.currentContinent ?? 'valle_inicial',
     currentZone: save.currentZone,
     unlockedZones: [...save.unlockedZones],
-    discoveredSeeds: [...save.discoveredSeeds],
+    discoveredSeeds: [...encyclopedia.discoveredSeeds],
     seedsInventory: { ...save.seedsInventory },
     solutionsInventory: { ...save.solutionsInventory },
     itemsInventory: { ...save.itemsInventory },
-    monsters: save.monsters.map((m) => ({
-      ...m,
-      behavior: { ...m.behavior },
-      skills: [...m.skills],
-      competencies: { ...m.competencies },
-      paletteColors: [...m.paletteColors] as [number, number, number],
-      incubationHistory: {
-        ...m.incubationHistory,
-        solutionsUsed: [...m.incubationHistory.solutionsUsed],
-        mutation: { ...m.incubationHistory.mutation },
-      },
-    })),
+    monsters,
     quests: save.quests.map((q) => ({ ...q })),
     arenaWins: save.arenaWins,
     permadeathEnabled: save.permadeathEnabled,
     qualityLevel: save.qualityLevel,
     soundEnabled: save.soundEnabled,
-    defeatedEnemies: [...save.defeatedEnemies],
+    defeatedEnemies,
+    wildCooldownUntilHours: { ...(save.wildCooldownUntilHours ?? {}) },
     gatheredWorldSeeds: save.gatheredWorldSeeds ?? 0,
     gatheredWorldSolutions: save.gatheredWorldSolutions ?? 0,
+    encyclopedia,
     dialogue: 'Partida cargada correctamente.',
   };
 }

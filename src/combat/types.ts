@@ -1,3 +1,4 @@
+import type { ZoneId } from '../core/SaveManager';
 import type {
   BehaviorParams,
   ElementFamily,
@@ -28,6 +29,7 @@ export interface CombatVisualEvent {
   kind: 'summon' | 'move' | 'attack' | 'special' | 'heal' | 'shield' | 'defeat';
   actorUnitId: string;
   targetUnitId?: string;
+  skillId?: string;
   element?: ElementFamily;
   defeatedUnitId?: string;
 }
@@ -94,7 +96,7 @@ export interface CombatEncounterConfig {
   rewardXp: number;
   rewardSeedId?: string;
   rewardSolutionId?: string;
-  unlocksZone?: 'senda_bosque';
+  unlocksZone?: ZoneId;
 }
 
 export interface TacticalCombatState {
@@ -124,5 +126,5 @@ export interface TacticalCombatState {
   rewardXp: number;
   rewardSeedId?: string;
   rewardSolutionId?: string;
-  unlocksZone?: 'senda_bosque';
+  unlocksZone?: ZoneId;
 }

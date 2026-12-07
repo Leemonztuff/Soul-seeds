@@ -1445,6 +1445,1146 @@ function buildSummonerRig(mats: BuilderMats, parts: CreatureRigParts): void {
 }
 
 // ---------------------------------------------------------------------------
+// 8. AVIAN — Winged sky/ember/glacier creature with feathered crest & wide wings
+// ---------------------------------------------------------------------------
+function buildAvianRig(mats: BuilderMats, parts: CreatureRigParts): void {
+  parts.body.position.y = 0.56;
+  parts.body.userData.restY = 0.56;
+
+  // Streamlined chest & keel torso
+  const torsoGeo = buildSculptedLathe(
+    [
+      [0, -0.26],
+      [0.16, -0.2],
+      [0.25, -0.02],
+      [0.23, 0.16],
+      [0.13, 0.27],
+      [0, 0.3],
+    ],
+    8,
+    0.96,
+    1.12,
+  );
+  torsoGeo.rotateX(0.24);
+  parts.body.add(makeMesh(torsoGeo, mats.primary));
+
+  // Contrasting chest plumage shield
+  const breastGeo = buildSculptedLathe(
+    [
+      [0, -0.16],
+      [0.16, -0.04],
+      [0.18, 0.08],
+      [0.09, 0.19],
+      [0, 0.21],
+    ],
+    6,
+    0.92,
+    0.5,
+  );
+  const breast = makeMesh(breastGeo, mats.secondary, false, false);
+  breast.position.set(0, 0.02, 0.19);
+  breast.rotation.x = 0.2;
+  parts.body.add(breast);
+
+  // Expressive avian head with swept feather crest and hooked beak
+  parts.head.position.set(0, 0.34, 0.14);
+  const headGeo = buildSculptedLathe(
+    [
+      [0, -0.14],
+      [0.18, -0.09],
+      [0.21, 0.03],
+      [0.17, 0.15],
+      [0.08, 0.2],
+      [0, 0.21],
+    ],
+    8,
+    0.98,
+    1.1,
+  );
+  parts.head.add(makeMesh(headGeo, mats.primary));
+
+  // Upper hooked beak
+  const upperBeak = makeMesh(
+    buildClosedPrismXY(
+      [
+        [-0.07, -0.02],
+        [0.07, -0.02],
+        [0.02, 0.07],
+        [-0.02, 0.07],
+      ],
+      0,
+      0.21,
+    ),
+    mats.accent,
+  );
+  upperBeak.position.set(0, 0.01, 0.16);
+  upperBeak.rotation.x = 0.16;
+  parts.head.add(upperBeak);
+  parts.distinctives.push(upperBeak);
+
+  // Twin swept-back crest plumes
+  for (const side of [-1, 1]) {
+    const plume = makeMesh(
+      buildClosedPrismXY(
+        [
+          [0, 0],
+          [side * 0.14, 0.18],
+          [side * 0.05, 0.25],
+          [-side * 0.02, 0.06],
+        ],
+        -0.02,
+        0.02,
+      ),
+      mats.accent,
+    );
+    plume.position.set(side * 0.07, 0.15, -0.04);
+    plume.rotation.x = -0.52;
+    plume.rotation.y = side * 0.24;
+    parts.head.add(plume);
+    parts.distinctives.push(plume);
+  }
+
+  parts.eyes.push(
+    ...attachExpressiveEyes(parts.head, mats, {
+      spreadX: 0.105,
+      y: 0.05,
+      z: 0.185,
+      size: 0.068,
+      tiltZ: -0.18,
+    }),
+  );
+
+  // Hinged lower beak
+  const jaw = new THREE.Group();
+  jaw.position.set(0, -0.04, 0.14);
+  const lowerBeak = makeMesh(
+    buildClosedPrismXY(
+      [
+        [-0.055, -0.04],
+        [0.055, -0.04],
+        [0.04, 0.015],
+        [-0.04, 0.015],
+      ],
+      0,
+      0.16,
+    ),
+    mats.darkTrim,
+    false,
+    false,
+  );
+  jaw.add(lowerBeak);
+  parts.head.add(jaw);
+  parts.jaw = jaw;
+  parts.body.add(parts.head);
+
+  // Broad articulated wings pushed left (-1) then right (+1)
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Group();
+    wing.position.set(side * 0.21, 0.15, 0.0);
+    wing.rotation.z = side * -0.18;
+    wing.userData.restRotZ = side * -0.18;
+
+    const mainWing = makeMesh(
+      buildClosedPrismXY(
+        [
+          [0, 0.06],
+          [side * 0.56, 0.16],
+          [side * 0.52, -0.08],
+          [side * 0.12, -0.11],
+        ],
+        -0.024,
+        0.024,
+      ),
+      mats.primary,
+    );
+    wing.add(mainWing);
+
+    const tipFeather = makeMesh(
+      buildClosedPrismXY(
+        [
+          [side * 0.36, 0.12],
+          [side * 0.72, 0.2],
+          [side * 0.64, -0.05],
+          [side * 0.36, -0.06],
+        ],
+        -0.018,
+        0.018,
+      ),
+      mats.accent,
+    );
+    wing.add(tipFeather);
+
+    const covert = makeMesh(
+      buildClosedPrismXY(
+        [
+          [side * 0.06, 0.05],
+          [side * 0.38, 0.08],
+          [side * 0.32, -0.04],
+          [side * 0.06, -0.03],
+        ],
+        -0.028,
+        0.028,
+      ),
+      mats.secondary,
+    );
+    wing.add(covert);
+
+    parts.body.add(wing);
+    parts.wingsOrFins.push(wing);
+  }
+
+  // Agile perched talons
+  for (const side of [-1, 1]) {
+    const leg = new THREE.Group();
+    leg.position.set(side * 0.13, -0.2, -0.02);
+    const shank = buildSculptedLathe(
+      [
+        [0, -0.28],
+        [0.055, -0.24],
+        [0.05, -0.05],
+        [0.075, 0.03],
+        [0, 0.05],
+      ],
+      6,
+    );
+    leg.add(makeMesh(shank, mats.secondary));
+    const talon = makeMesh(toCleanNonIndexed(new THREE.ConeGeometry(0.05, 0.14, 4)), mats.darkTrim);
+    talon.rotation.x = Math.PI * 0.5;
+    talon.position.set(0, -0.28, 0.08);
+    leg.add(talon);
+    parts.body.add(leg);
+    if (side < 0) parts.leftLeg = leg;
+    else parts.rightLeg = leg;
+  }
+
+  // Articulated feathered fan tail
+  let tailParent: THREE.Object3D = parts.body;
+  for (let i = 0; i < 2; i++) {
+    const seg = new THREE.Group();
+    seg.position.set(0, i === 0 ? -0.14 : -0.02, i === 0 ? -0.22 : -0.18);
+    const w = 0.14 + i * 0.12;
+    const fan = makeMesh(
+      buildClosedPrismXY(
+        [
+          [-0.06, 0],
+          [0.06, 0],
+          [w, -0.22],
+          [-w, -0.22],
+        ],
+        -0.018,
+        0.018,
+      ),
+      i === 0 ? mats.secondary : mats.accent,
+    );
+    fan.rotation.x = Math.PI * 0.44;
+    seg.add(fan);
+    tailParent.add(seg);
+    parts.tailSegments.push(seg);
+    tailParent = seg;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 9. SERPENT — Sinuous elemental wyrm with fin collar, horns & 4-segment tail
+// ---------------------------------------------------------------------------
+function buildSerpentRig(mats: BuilderMats, parts: CreatureRigParts): void {
+  parts.body.position.y = 0.48;
+  parts.body.userData.restY = 0.48;
+
+  // Arched serpentine thorax
+  const torsoGeo = buildSculptedLathe(
+    [
+      [0, -0.32],
+      [0.19, -0.24],
+      [0.23, -0.04],
+      [0.21, 0.16],
+      [0.15, 0.3],
+      [0, 0.34],
+    ],
+    8,
+    0.96,
+    1.12,
+  );
+  torsoGeo.rotateX(0.28);
+  parts.body.add(makeMesh(torsoGeo, mats.primary));
+
+  // Segmented ventral scute plate
+  const scuteGeo = buildSculptedLathe(
+    [
+      [0, -0.22],
+      [0.15, -0.08],
+      [0.16, 0.08],
+      [0.1, 0.22],
+      [0, 0.24],
+    ],
+    6,
+    0.92,
+    0.45,
+  );
+  const scute = makeMesh(scuteGeo, mats.secondary, false, false);
+  scute.position.set(0, -0.02, 0.17);
+  scute.rotation.x = 0.22;
+  parts.body.add(scute);
+
+  // Dorsal dragon spines
+  for (let i = 0; i < 3; i++) {
+    const ridge = makeMesh(toCleanNonIndexed(new THREE.ConeGeometry(0.05, 0.18 - i * 0.02, 4)), mats.accent);
+    ridge.position.set(0, 0.24 - i * 0.14, -0.14 - i * 0.08);
+    ridge.rotation.x = -0.65;
+    parts.body.add(ridge);
+    parts.distinctives.push(ridge);
+  }
+
+  // Swept collar fins (animated via wingsOrFins)
+  for (const side of [-1, 1]) {
+    const fin = new THREE.Group();
+    fin.position.set(side * 0.19, 0.12, 0.04);
+    fin.rotation.z = side * -0.15;
+    fin.userData.restRotZ = side * -0.15;
+    const blade = makeMesh(
+      buildClosedPrismXY(
+        [
+          [0, 0.06],
+          [side * 0.34, 0.12],
+          [side * 0.26, -0.1],
+          [side * 0.04, -0.06],
+        ],
+        -0.018,
+        0.018,
+      ),
+      mats.accent,
+    );
+    fin.add(blade);
+    parts.body.add(fin);
+    parts.wingsOrFins.push(fin);
+  }
+
+  // Horned serpent head with snout & whisker horns
+  parts.head.position.set(0, 0.34, 0.16);
+  const skull = buildSculptedLathe(
+    [
+      [0, -0.14],
+      [0.19, -0.08],
+      [0.21, 0.03],
+      [0.16, 0.15],
+      [0, 0.18],
+    ],
+    7,
+    1.04,
+    1.22,
+  );
+  parts.head.add(makeMesh(skull, mats.primary));
+
+  const muzzle = makeMesh(
+    buildClosedPrismXY(
+      [
+        [-0.1, -0.03],
+        [0.1, -0.03],
+        [0.07, 0.07],
+        [-0.07, 0.07],
+      ],
+      0,
+      0.22,
+    ),
+    mats.secondary,
+  );
+  muzzle.position.set(0, 0.01, 0.13);
+  parts.head.add(muzzle);
+
+  for (const side of [-1, 1]) {
+    const horn = makeMesh(buildCurvedHorn(0.28, 0.05, -0.18, side * 0.12, 4), mats.accent);
+    horn.position.set(side * 0.11, 0.14, -0.02);
+    parts.head.add(horn);
+    parts.distinctives.push(horn);
+  }
+
+  parts.eyes.push(
+    ...attachExpressiveEyes(parts.head, mats, {
+      spreadX: 0.105,
+      y: 0.055,
+      z: 0.195,
+      size: 0.066,
+      tiltZ: -0.26,
+    }),
+  );
+
+  // Hinged fanged jaw
+  const jaw = new THREE.Group();
+  jaw.position.set(0, -0.06, 0.12);
+  jaw.add(
+    makeMesh(
+      buildClosedPrismXY(
+        [
+          [-0.09, -0.045],
+          [0.09, -0.045],
+          [0.075, 0.02],
+          [-0.075, 0.02],
+        ],
+        0,
+        0.2,
+      ),
+      mats.darkTrim,
+    ),
+  );
+  for (const fx of [-0.055, 0.055]) {
+    const fang = makeMesh(toCleanNonIndexed(new THREE.ConeGeometry(0.02, 0.07, 4)), mats.eyeSclera, false, false);
+    fang.position.set(fx, 0.03, 0.15);
+    jaw.add(fang);
+  }
+  parts.head.add(jaw);
+  parts.jaw = jaw;
+  parts.body.add(parts.head);
+
+  // 4-segment sinuous serpent tail with spade fin tip
+  let tailParent: THREE.Object3D = parts.body;
+  for (let i = 0; i < 4; i++) {
+    const seg = new THREE.Group();
+    seg.position.set(0, i === 0 ? -0.22 : 0.01, i === 0 ? -0.18 : -0.24);
+    const r = 0.13 - i * 0.022;
+    const coil = toCleanNonIndexed(new THREE.CylinderGeometry(r * 0.78, r, 0.28, 6));
+    coil.rotateX(Math.PI * 0.48);
+    coil.translate(0, 0, -0.12);
+    seg.add(makeMesh(coil, i % 2 === 0 ? mats.primary : mats.secondary));
+
+    if (i === 3) {
+      const tip = makeMesh(
+        buildClosedPrismXY(
+          [
+            [0, 0],
+            [0.18, 0.12],
+            [0, -0.24],
+            [-0.18, 0.12],
+          ],
+          -0.02,
+          0.02,
+        ),
+        mats.accent,
+      );
+      tip.rotation.x = Math.PI * 0.45;
+      tip.position.set(0, 0, -0.26);
+      seg.add(tip);
+      parts.distinctives.push(tip);
+    }
+
+    tailParent.add(seg);
+    parts.tailSegments.push(seg);
+    tailParent = seg;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 10. SCARAB — Heavy armored beetle / crustacean with curved pincer horns
+// ---------------------------------------------------------------------------
+function buildScarabRig(mats: BuilderMats, parts: CreatureRigParts): void {
+  parts.body.position.y = 0.36;
+  parts.body.userData.restY = 0.36;
+
+  // Wide low sternum underbody
+  const underGeo = buildSculptedLathe(
+    [
+      [0, -0.14],
+      [0.34, -0.09],
+      [0.38, 0.03],
+      [0.32, 0.1],
+      [0, 0.12],
+    ],
+    8,
+    1.15,
+    1.2,
+  );
+  parts.body.add(makeMesh(underGeo, mats.darkTrim));
+
+  // Heavy faceted elytra carapace dome
+  const carapaceGeo = buildSculptedLathe(
+    [
+      [0, 0.0],
+      [0.42, 0.04],
+      [0.41, 0.18],
+      [0.3, 0.32],
+      [0.14, 0.38],
+      [0, 0.4],
+    ],
+    7,
+    1.16,
+    1.26,
+  );
+  const carapace = makeMesh(carapaceGeo, mats.primary);
+  carapace.position.set(0, 0.02, -0.03);
+  parts.body.add(carapace);
+  parts.distinctives.push(carapace);
+
+  // Dorsal crystalline core plate along elytra seam
+  const gemCore = makeMesh(toCleanNonIndexed(new THREE.OctahedronGeometry(0.11, 0)), mats.accent, false, false);
+  gemCore.scale.set(0.85, 0.7, 1.8);
+  gemCore.position.set(0, 0.35, -0.03);
+  parts.body.add(gemCore);
+  parts.distinctives.push(gemCore);
+
+  // Armored beetle head with twin curved stag horns & pincer mandibles
+  parts.head.position.set(0, 0.08, 0.42);
+  const headGeo = buildSculptedLathe(
+    [
+      [0, -0.12],
+      [0.2, -0.08],
+      [0.23, 0.03],
+      [0.18, 0.13],
+      [0, 0.16],
+    ],
+    7,
+    1.18,
+    1.0,
+  );
+  parts.head.add(makeMesh(headGeo, mats.secondary));
+
+  const browArmor = makeMesh(
+    buildClosedPrismXY(
+      [
+        [-0.2, 0],
+        [0.2, 0],
+        [0.14, 0.08],
+        [-0.14, 0.08],
+      ],
+      -0.04,
+      0.08,
+    ),
+    mats.primary,
+  );
+  browArmor.position.set(0, 0.08, 0.12);
+  parts.head.add(browArmor);
+
+  // Twin curved stag horns
+  for (const side of [-1, 1]) {
+    const pincer = makeMesh(buildCurvedHorn(0.32, 0.055, 0.16, -side * 0.12, 4), mats.accent);
+    pincer.position.set(side * 0.13, 0.1, 0.12);
+    pincer.rotation.x = 0.45;
+    parts.head.add(pincer);
+    parts.distinctives.push(pincer);
+  }
+
+  parts.eyes.push(
+    ...attachExpressiveEyes(parts.head, mats, {
+      spreadX: 0.12,
+      y: 0.03,
+      z: 0.19,
+      size: 0.064,
+      tiltZ: -0.2,
+    }),
+  );
+
+  // Hinged jaw with lateral pincer teeth
+  const jaw = new THREE.Group();
+  jaw.position.set(0, -0.06, 0.13);
+  jaw.add(
+    makeMesh(
+      buildClosedPrismXY(
+        [
+          [-0.13, -0.045],
+          [0.13, -0.045],
+          [0.1, 0.025],
+          [-0.1, 0.025],
+        ],
+        0,
+        0.14,
+      ),
+      mats.darkTrim,
+    ),
+  );
+  for (const side of [-1, 1]) {
+    const tooth = makeMesh(toCleanNonIndexed(new THREE.ConeGeometry(0.035, 0.13, 4)), mats.accent);
+    tooth.rotation.x = Math.PI * 0.48;
+    tooth.rotation.z = side * 0.25;
+    tooth.position.set(side * 0.11, 0.01, 0.14);
+    jaw.add(tooth);
+  }
+  parts.head.add(jaw);
+  parts.jaw = jaw;
+  parts.body.add(parts.head);
+
+  // 4 thick armored chitin legs with spiked feet
+  const legSpecs: Array<{
+    key: 'leftLeg' | 'rightLeg' | 'backLeftLeg' | 'backRightLeg';
+    x: number;
+    z: number;
+  }> = [
+    { key: 'leftLeg', x: -0.36, z: 0.22 },
+    { key: 'rightLeg', x: 0.36, z: 0.22 },
+    { key: 'backLeftLeg', x: -0.36, z: -0.26 },
+    { key: 'backRightLeg', x: 0.36, z: -0.26 },
+  ];
+  for (const spec of legSpecs) {
+    const leg = new THREE.Group();
+    leg.position.set(spec.x, -0.04, spec.z);
+    const segment = buildSculptedLathe(
+      [
+        [0, -0.3],
+        [0.11, -0.26],
+        [0.09, -0.1],
+        [0.12, 0.02],
+        [0, 0.06],
+      ],
+      6,
+    );
+    leg.add(makeMesh(segment, mats.secondary));
+    const spur = makeMesh(toCleanNonIndexed(new THREE.ConeGeometry(0.055, 0.13, 4)), mats.accent);
+    spur.rotation.x = Math.PI * 0.5;
+    spur.position.set(0, -0.28, 0.11);
+    leg.add(spur);
+    parts.body.add(leg);
+    parts[spec.key] = leg;
+  }
+
+  // Segmented rear abdominal tail plate
+  const tailSeg = new THREE.Group();
+  tailSeg.position.set(0, -0.02, -0.46);
+  const tailPlate = makeMesh(
+    buildClosedPrismXY(
+      [
+        [-0.14, 0.04],
+        [0.14, 0.04],
+        [0.08, -0.14],
+        [-0.08, -0.14],
+      ],
+      -0.04,
+      0.04,
+    ),
+    mats.secondary,
+  );
+  tailPlate.rotation.x = -0.7;
+  tailSeg.add(tailPlate);
+  parts.body.add(tailSeg);
+  parts.tailSegments.push(tailSeg);
+}
+
+// ---------------------------------------------------------------------------
+// 11. LAMIA — Graceful half-woman half-serpent enchantress with S-coiled tail
+// ---------------------------------------------------------------------------
+function buildLamiaRig(
+  mats: BuilderMats,
+  parts: CreatureRigParts,
+  toonGradient: THREE.DataTexture,
+): void {
+  parts.body.position.y = 0.44;
+  parts.body.userData.restY = 0.44;
+
+  const hairMat = new THREE.MeshToonMaterial({
+    color: paletteHex(22), // vino-oscuro lustrous deep wine hair
+    gradientMap: toonGradient,
+    emissive: paletteHex(ROLES.uiGold),
+    emissiveIntensity: 0,
+  });
+  const bellyMat = new THREE.MeshToonMaterial({
+    color: paletteHex(55), // arena-luz warm cream-peach belly scutes
+    gradientMap: toonGradient,
+    emissive: paletteHex(ROLES.uiGold),
+    emissiveIntensity: 0,
+  });
+  const lipMat = new THREE.MeshBasicMaterial({ color: paletteHex(49) }); // durazno warm rose lips
+  const gemMat = new THREE.MeshBasicMaterial({ color: paletteHex(28) }); // coral-rosa jewel accent
+  parts.bodyMaterials.push(hairMat, bellyMat);
+
+  // Lower serpent pelvis & grounded coil cradle (y = -0.44..0.03)
+  const lowerCoilGeo = buildSculptedLathe(
+    [
+      [0, -0.44],
+      [0.26, -0.42],
+      [0.29, -0.3],
+      [0.24, -0.14],
+      [0.195, 0.0],
+      [0, 0.03],
+    ],
+    14,
+    1.12,
+    1.04,
+  );
+  const lowerCoil = makeMesh(lowerCoilGeo, mats.primary);
+  lowerCoil.position.set(0, 0, -0.035);
+  parts.body.add(lowerCoil);
+
+  // Pale cream-peach ventral belly scutes along the front coil
+  const bellyScuteGeo = buildSculptedLathe(
+    [
+      [0, -0.38],
+      [0.15, -0.3],
+      [0.165, -0.15],
+      [0.125, -0.01],
+      [0, 0.02],
+    ],
+    10,
+    0.92,
+    0.58,
+  );
+  const bellyScute = makeMesh(bellyScuteGeo, bellyMat, false, false);
+  bellyScute.position.set(0, 0, 0.11);
+  parts.body.add(bellyScute);
+
+  // Smooth hourglass feminine human torso, waist, shoulders & slender neck
+  const humanTorsoGeo = buildSculptedLathe(
+    [
+      [0, -0.02],
+      [0.195, 0.01],
+      [0.155, 0.08],
+      [0.108, 0.165],
+      [0.138, 0.275],
+      [0.154, 0.365],
+      [0.142, 0.435],
+      [0.064, 0.48],
+      [0.052, 0.54],
+      [0.05, 0.6],
+      [0, 0.62],
+    ],
+    14,
+    1.16,
+    0.78,
+  );
+  const humanTorso = makeMesh(humanTorsoGeo, mats.secondary);
+  parts.body.add(humanTorso);
+
+  // Sculpted natural bust curves + fitted orchid silk halter bodice
+  for (const side of [-1, 1]) {
+    const bustGeo = buildSculptedLathe(
+      [
+        [0, -0.075],
+        [0.076, -0.055],
+        [0.088, -0.01],
+        [0.072, 0.045],
+        [0, 0.072],
+      ],
+      12,
+      1.04,
+      0.92,
+    );
+    const bustSkin = makeMesh(bustGeo, mats.secondary);
+    bustSkin.position.set(side * 0.068, 0.345, 0.076);
+    parts.body.add(bustSkin);
+
+    // Draped orchid bodice cup overlapping lower/outer contour cleanly
+    const cupGeo = buildSculptedLathe(
+      [
+        [0, -0.078],
+        [0.081, -0.056],
+        [0.091, -0.014],
+        [0.066, 0.025],
+        [0, 0.042],
+      ],
+      12,
+      1.06,
+      0.96,
+    );
+    const cup = makeMesh(cupGeo, mats.primary);
+    cup.position.set(side * 0.069, 0.336, 0.081);
+    parts.body.add(cup);
+
+    // Silk halter strap rising gently toward golden neckband
+    const strap = makeMesh(
+      toCleanNonIndexed(new THREE.CylinderGeometry(0.014, 0.02, 0.16, 6)),
+      mats.primary,
+    );
+    strap.position.set(side * 0.064, 0.43, 0.075);
+    strap.rotation.z = side * 0.22;
+    strap.rotation.x = -0.32;
+    parts.body.add(strap);
+  }
+
+  // Midriff bodice rib band & golden sternum clasp
+  const bodiceWrap = makeMesh(
+    buildSculptedLathe(
+      [
+        [0, 0.24],
+        [0.142, 0.255],
+        [0.162, 0.32],
+        [0.155, 0.365],
+        [0, 0.375],
+      ],
+      14,
+      1.16,
+      0.84,
+    ),
+    mats.primary,
+  );
+  parts.body.add(bodiceWrap);
+
+  const claspGem = makeMesh(toCleanNonIndexed(new THREE.OctahedronGeometry(0.032, 0)), gemMat, false, false);
+  claspGem.scale.set(0.85, 1.35, 0.55);
+  claspGem.position.set(0, 0.315, 0.145);
+  parts.body.add(claspGem);
+
+  // Delicate golden choker collar around neck
+  const choker = makeMesh(toCleanNonIndexed(new THREE.TorusGeometry(0.064, 0.012, 6, 14)), mats.accent);
+  choker.rotation.x = Math.PI * 0.5;
+  choker.position.set(0, 0.505, 0.005);
+  parts.body.add(choker);
+
+  // Seamless golden waist belt + draped silk V-sash bridging human hips & serpent scales
+  const hipBelt = makeMesh(
+    toCleanNonIndexed(new THREE.TorusGeometry(0.188, 0.022, 6, 16)),
+    mats.accent,
+  );
+  hipBelt.scale.set(1.16, 0.9, 1.0);
+  hipBelt.rotation.x = Math.PI * 0.5 + 0.18;
+  hipBelt.position.set(0, 0.015, 0.0);
+  parts.body.add(hipBelt);
+  parts.distinctives.push(hipBelt);
+
+  const frontSash = makeMesh(
+    buildClosedPrismXY(
+      [
+        [-0.085, 0.04],
+        [0.085, 0.04],
+        [0.042, -0.14],
+        [0, -0.22],
+        [-0.042, -0.14],
+      ],
+      -0.02,
+      0.028,
+    ),
+    mats.primary,
+  );
+  frontSash.position.set(0, 0.01, 0.152);
+  frontSash.rotation.x = -0.12;
+  parts.body.add(frontSash);
+
+  const beltBrooch = makeMesh(toCleanNonIndexed(new THREE.OctahedronGeometry(0.038, 0)), gemMat, false, false);
+  beltBrooch.scale.set(0.9, 1.25, 0.5);
+  beltBrooch.position.set(0, 0.005, 0.182);
+  parts.body.add(beltBrooch);
+
+  // Softly swaying side hip silk ribbons (registered in wingsOrFins with gentle sway)
+  for (const side of [-1, 1]) {
+    const ribbonPivot = new THREE.Group();
+    ribbonPivot.position.set(side * 0.215, 0.01, -0.01);
+    ribbonPivot.rotation.z = side * 0.22;
+    ribbonPivot.userData.restRotZ = side * 0.22;
+
+    const drape = makeMesh(
+      buildClosedPrismXY(
+        [
+          [0, 0.02],
+          [side * 0.075, -0.06],
+          [side * 0.11, -0.28],
+          [side * 0.02, -0.32],
+          [-side * 0.01, -0.12],
+        ],
+        -0.016,
+        0.016,
+      ),
+      mats.accent,
+    );
+    ribbonPivot.add(drape);
+    parts.body.add(ribbonPivot);
+    parts.wingsOrFins.push(ribbonPivot);
+  }
+
+  // Graceful feminine head, delicate features & flowing layered hair
+  parts.head.position.set(0, 0.655, 0.012);
+  const headGeo = buildSculptedLathe(
+    [
+      [0, -0.115],
+      [0.066, -0.088],
+      [0.108, -0.02],
+      [0.116, 0.045],
+      [0.098, 0.115],
+      [0.056, 0.15],
+      [0, 0.16],
+    ],
+    14,
+    0.92,
+    1.02,
+  );
+  parts.head.add(makeMesh(headGeo, mats.secondary));
+
+  // Delicate small nose bridge & rose lips
+  const nose = makeMesh(
+    buildClosedPrismXY(
+      [
+        [-0.013, -0.022],
+        [0.013, -0.022],
+        [0.007, 0.022],
+        [-0.007, 0.022],
+      ],
+      -0.01,
+      0.024,
+    ),
+    mats.secondary,
+    false,
+    false,
+  );
+  nose.position.set(0, -0.008, 0.112);
+  parts.head.add(nose);
+
+  const lips = makeMesh(
+    buildClosedPrismXY(
+      [
+        [-0.024, 0],
+        [0.024, 0],
+        [0.014, 0.012],
+        [-0.014, 0.012],
+      ],
+      -0.012,
+      0.014,
+    ),
+    lipMat,
+    false,
+    false,
+  );
+  lips.position.set(0, -0.056, 0.102);
+  parts.head.add(lips);
+
+  // Expressive upturned almond eyes + curved eyelashes
+  parts.eyes.push(
+    ...attachExpressiveEyes(parts.head, mats, {
+      spreadX: 0.046,
+      y: 0.018,
+      z: 0.106,
+      size: 0.031,
+      tiltZ: 0.14,
+    }),
+  );
+  for (const side of [-1, 1]) {
+    const lash = makeMesh(
+      buildClosedPrismXY(
+        [
+          [-0.028, 0],
+          [0.028, 0.004],
+          [0.024, 0.015],
+          [-0.024, 0.012],
+        ],
+        -0.012,
+        0.016,
+      ),
+      hairMat,
+      false,
+      false,
+    );
+    lash.position.set(side * 0.048, 0.04, 0.108);
+    lash.rotation.y = side * 0.16;
+    lash.rotation.z = side * 0.18;
+    parts.head.add(lash);
+  }
+
+  // Delicate nymph ears with golden hoop earrings
+  for (const side of [-1, 1]) {
+    const ear = makeMesh(
+      buildClosedPrismXY(
+        [
+          [0, -0.025],
+          [side * 0.058, 0.025],
+          [side * 0.018, 0.038],
+        ],
+        -0.012,
+        0.012,
+      ),
+      mats.secondary,
+    );
+    ear.position.set(side * 0.1, 0.01, -0.01);
+    ear.rotation.y = -side * 0.35;
+    parts.head.add(ear);
+
+    const earring = makeMesh(toCleanNonIndexed(new THREE.TorusGeometry(0.02, 0.005, 4, 8)), mats.accent, false, false);
+    earring.position.set(side * 0.115, -0.032, 0.0);
+    earring.rotation.y = Math.PI * 0.5;
+    parts.head.add(earring);
+  }
+
+  // Sculpted hair cap + golden serpent circlet + framing bangs + long back cascade
+  const hairCapGeo = buildSculptedLathe(
+    [
+      [0, -0.02],
+      [0.122, 0.0],
+      [0.132, 0.06],
+      [0.116, 0.135],
+      [0.068, 0.172],
+      [0, 0.182],
+    ],
+    14,
+    0.96,
+    1.08,
+  );
+  const hairCap = makeMesh(hairCapGeo, hairMat);
+  hairCap.position.set(0, 0.004, -0.015);
+  parts.head.add(hairCap);
+
+  const circlet = makeMesh(toCleanNonIndexed(new THREE.TorusGeometry(0.118, 0.012, 5, 14)), mats.accent);
+  circlet.rotation.x = Math.PI * 0.46;
+  circlet.position.set(0, 0.095, -0.002);
+  parts.head.add(circlet);
+
+  const crownGem = makeMesh(toCleanNonIndexed(new THREE.OctahedronGeometry(0.024, 0)), mats.eyeIris, false, false);
+  crownGem.scale.set(0.85, 1.3, 0.55);
+  crownGem.position.set(0, 0.096, 0.115);
+  parts.head.add(crownGem);
+
+  // Cheek-framing flowing side locks + swept back tresses
+  for (const side of [-1, 1]) {
+    const sideLock = makeMesh(buildCurvedHorn(0.32, 0.036, 0.04, side * 0.03, 5), hairMat);
+    sideLock.position.set(side * 0.098, 0.07, 0.038);
+    sideLock.rotation.x = Math.PI * 0.94;
+    sideLock.rotation.z = side * 0.12;
+    parts.head.add(sideLock);
+  }
+  for (let i = -1; i <= 1; i++) {
+    const tress = makeMesh(
+      buildCurvedHorn(0.54 - Math.abs(i) * 0.06, 0.062 - Math.abs(i) * 0.01, 0.07, i * 0.06, 6),
+      hairMat,
+    );
+    tress.position.set(i * 0.062, 0.08, -0.09);
+    tress.rotation.x = -Math.PI * 0.88;
+    parts.head.add(tress);
+    parts.distinctives.push(tress);
+  }
+  parts.body.add(parts.head);
+
+  // Slender feminine arms with golden armlets, wrist bangles & delicate hands
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group();
+    arm.position.set(side * 0.178, 0.405, -0.005);
+    arm.rotation.z = side * 0.22;
+    arm.rotation.x = -0.08;
+    arm.userData.restRotZ = side * 0.22;
+    arm.userData.restRotX = -0.08;
+
+    const shoulderOrb = makeMesh(toCleanNonIndexed(new THREE.SphereGeometry(0.044, 8, 6)), mats.secondary);
+    arm.add(shoulderOrb);
+
+    const upperArm = makeMesh(
+      buildSculptedLathe(
+        [
+          [0, -0.22],
+          [0.032, -0.2],
+          [0.035, -0.08],
+          [0.042, 0.0],
+          [0, 0.02],
+        ],
+        8,
+      ),
+      mats.secondary,
+    );
+    arm.add(upperArm);
+
+    const armlet = makeMesh(toCleanNonIndexed(new THREE.TorusGeometry(0.039, 0.009, 5, 10)), mats.accent);
+    armlet.rotation.x = Math.PI * 0.5;
+    armlet.position.y = -0.11;
+    arm.add(armlet);
+
+    const forearmPivot = new THREE.Group();
+    forearmPivot.position.set(0, -0.205, 0);
+    forearmPivot.rotation.x = -0.24;
+    forearmPivot.rotation.z = -side * 0.08;
+
+    const elbowOrb = makeMesh(toCleanNonIndexed(new THREE.SphereGeometry(0.031, 7, 5)), mats.secondary);
+    forearmPivot.add(elbowOrb);
+
+    const forearm = makeMesh(
+      buildSculptedLathe(
+        [
+          [0, -0.21],
+          [0.022, -0.195],
+          [0.028, -0.09],
+          [0.032, 0.0],
+          [0, 0.015],
+        ],
+        8,
+      ),
+      mats.secondary,
+    );
+    forearmPivot.add(forearm);
+
+    const bangle = makeMesh(toCleanNonIndexed(new THREE.TorusGeometry(0.025, 0.008, 5, 10)), mats.accent);
+    bangle.rotation.x = Math.PI * 0.5;
+    bangle.position.y = -0.175;
+    forearmPivot.add(bangle);
+
+    const hand = makeMesh(
+      buildClosedPrismXY(
+        [
+          [-0.018, 0],
+          [0.018, 0],
+          [0.012, -0.085],
+          [-0.012, -0.085],
+        ],
+        -0.01,
+        0.012,
+      ),
+      mats.secondary,
+    );
+    hand.position.set(0, -0.195, 0.004);
+    forearmPivot.add(hand);
+
+    arm.add(forearmPivot);
+    parts.body.add(arm);
+    if (side < 0) parts.leftArm = arm;
+    else parts.rightArm = arm;
+  }
+
+  // 5-segment grounded S-curved serpent lower tail with smooth joints & split silk caudal fin
+  const tailRestYaws = [0.42, 0.36, -0.32, -0.44, 0.28];
+  const tailLengths = [0.34, 0.32, 0.3, 0.28, 0.24];
+  const tailRadii = [0.175, 0.14, 0.108, 0.078, 0.05];
+  let tailParent: THREE.Object3D = parts.body;
+
+  for (let i = 0; i < 5; i++) {
+    const seg = new THREE.Group();
+    const len = tailLengths[i];
+    const r0 = tailRadii[i];
+    const r1 = i < 4 ? tailRadii[i + 1] : 0.024;
+
+    seg.position.set(
+      0,
+      i === 0 ? -0.265 : -(tailRadii[i - 1] - tailRadii[i]),
+      i === 0 ? -0.165 : -(tailLengths[i - 1] * 0.92),
+    );
+    seg.rotation.y = tailRestYaws[i];
+    seg.userData.restRotY = tailRestYaws[i];
+
+    // Spherical articulation joint eliminates visual gaps during S-curve slither
+    const jointSphere = makeMesh(toCleanNonIndexed(new THREE.SphereGeometry(r0 * 0.98, 10, 7)), mats.primary);
+    seg.add(jointSphere);
+
+    const coilCyl = toCleanNonIndexed(new THREE.CylinderGeometry(r1, r0, len, 10));
+    coilCyl.rotateX(Math.PI * 0.5);
+    coilCyl.translate(0, 0, -len * 0.5);
+    seg.add(makeMesh(coilCyl, mats.primary));
+
+    // Subtle pale belly ridge along bottom of each segment
+    const keel = toCleanNonIndexed(new THREE.CylinderGeometry(r1 * 0.58, r0 * 0.58, len * 0.96, 8));
+    keel.rotateX(Math.PI * 0.5);
+    keel.translate(0, -r0 * 0.42, -len * 0.5);
+    seg.add(makeMesh(keel, bellyMat, false, false));
+
+    if (i === 4) {
+      const ring = makeMesh(toCleanNonIndexed(new THREE.TorusGeometry(0.038, 0.008, 5, 10)), mats.accent);
+      ring.position.set(0, 0, -len * 0.72);
+      seg.add(ring);
+
+      const caudalFin = makeMesh(
+        buildClosedPrismXY(
+          [
+            [0, 0.01],
+            [0.14, 0.11],
+            [0.04, 0.01],
+            [0.13, -0.13],
+            [0, -0.04],
+            [-0.13, -0.13],
+            [-0.04, 0.01],
+            [-0.14, 0.11],
+          ],
+          -0.012,
+          0.012,
+        ),
+        mats.accent,
+      );
+      caudalFin.rotation.x = Math.PI * 0.44;
+      caudalFin.position.set(0, 0, -len);
+      seg.add(caudalFin);
+      parts.distinctives.push(caudalFin);
+    }
+
+    tailParent.add(seg);
+    parts.tailSegments.push(seg);
+    tailParent = seg;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Mutation anatomical attachments (100% driven by real MutationRecord)
 // ---------------------------------------------------------------------------
 function attachMutationAnatomy(
@@ -1522,6 +2662,14 @@ function getEyeColorIndex(rigId: CreatureRigId, mutationTraits: MutationVisualTr
       return ROLES.uiGold;
     case 'thornbeast':
       return 28; // coral-rosa
+    case 'avian':
+      return ROLES.uiGold;
+    case 'serpent':
+      return 5; // aqua-vivo
+    case 'scarab':
+      return 25; // naranja-calido
+    case 'lamia':
+      return 5; // aqua-vivo
     case 'summoner':
       return 5; // aqua-vivo
   }
@@ -1629,6 +2777,18 @@ export function createCreatureInstance3D(
     case 'thornbeast':
       buildThornbeastRig(mats, parts);
       break;
+    case 'avian':
+      buildAvianRig(mats, parts);
+      break;
+    case 'serpent':
+      buildSerpentRig(mats, parts);
+      break;
+    case 'scarab':
+      buildScarabRig(mats, parts);
+      break;
+    case 'lamia':
+      buildLamiaRig(mats, parts, toonGradient);
+      break;
     case 'summoner':
       buildSummonerRig(mats, parts);
       break;
@@ -1652,7 +2812,11 @@ export function createCreatureInstance3D(
   const vfx = new CreatureVfxController(
     ambientKind,
     mutationVisuals.extraVfx,
-    profile.rigId === 'stoneclaw' ? 0.72 : profile.rigId === 'wispkin' ? 0.76 : 0.48,
+    profile.rigId === 'stoneclaw' || profile.rigId === 'scarab'
+      ? 0.72
+      : profile.rigId === 'wispkin' || profile.rigId === 'avian' || profile.rigId === 'lamia'
+        ? 0.76
+        : 0.48,
   );
   root.add(vfx.group);
 

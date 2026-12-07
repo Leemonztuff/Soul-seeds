@@ -3,7 +3,7 @@ import { getAllSeeds, getSeedDef } from '../incubation/SeedDatabase';
 import { getAllSolutions, getSolutionDef } from '../incubation/SolutionDatabase';
 import { getAllItems, getShopCatalog, type ShopCategory } from '../progression/InventorySystem';
 import { getZoneDisplayName } from '../progression/QuestSystem';
-import { createBtn, el } from './uiHelpers';
+import { createArtDivider, createBtn, el } from './uiHelpers';
 
 export interface ShopAndInventoryCallbacks {
   onBuy: (entryId: string) => void;
@@ -28,34 +28,32 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
     container.innerHTML = '';
     const panel = el(
       'div',
-      'pixel-panel w-full max-w-[680px] max-h-[86vh] p-3 flex flex-col gap-2.5 text-xs font-bold overflow-hidden pointer-events-auto',
+      'pixel-panel w-full max-w-[680px] max-h-[86vh] p-4 md:p-5 flex flex-col gap-3 text-xs overflow-hidden pointer-events-auto',
     );
     panel.dataset.ui = 'shop-panel';
 
-    const header = el('div', 'flex items-center justify-between border-b border-[var(--c16)] pb-2 shrink-0');
-    const titleBox = el('div', 'flex flex-col');
+    const header = el('div', 'flex items-center justify-between border-b border-[var(--ui-border)] pb-2.5 shrink-0 gap-2');
+    const titleBox = el('div', 'flex flex-col gap-0.5 min-w-0');
     titleBox.append(
-      el('h2', 'text-sm md:text-base font-bold text-[var(--c15)]', 'Tienda de Mercader Lyra'),
-      el('span', 'text-[11px] text-[var(--c24)]', `Tu oro: ${state.coins}`),
+      el('h2', 'text-base md:text-lg font-semibold text-[var(--ui-cream)] truncate', 'Tienda de Mercader Lyra'),
+      el('span', 'text-[11px] ms-mono text-[var(--ui-amber-bright)] font-semibold', `Tu oro: ${state.coins}`),
     );
     header.append(
       titleBox,
       createBtn(
         'Cerrar',
-        'px-2.5 py-1 bg-[var(--c55)] border-2 border-[var(--c1)] text-[var(--c15)] text-xs font-bold cursor-pointer',
+        'ms-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0',
         callbacks.onClose,
       ),
     );
     panel.appendChild(header);
 
-    const topControls = el('div', 'flex flex-wrap items-center justify-between gap-1.5 shrink-0');
-    const modeRow = el('div', 'flex gap-1');
+    const topControls = el('div', 'flex flex-wrap items-center justify-between gap-2 shrink-0');
+    const modeRow = el('div', 'ms-tab-bar');
     modeRow.append(
       createBtn(
         'Comprar',
-        `px-3 py-1 border-2 text-xs font-bold cursor-pointer ${
-          shopMode === 'buy' ? 'bg-[var(--c24)] border-[var(--c1)] text-[var(--c4)]' : 'bg-[var(--c55)] border-[var(--c16)] text-[var(--c15)]'
-        }`,
+        `ms-tab-btn text-xs cursor-pointer ${shopMode === 'buy' ? 'is-active' : ''}`,
         () => {
           shopMode = 'buy';
           mountShop(container, state);
@@ -63,9 +61,7 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
       ),
       createBtn(
         'Vender',
-        `px-3 py-1 border-2 text-xs font-bold cursor-pointer ${
-          shopMode === 'sell' ? 'bg-[var(--c24)] border-[var(--c1)] text-[var(--c4)]' : 'bg-[var(--c55)] border-[var(--c16)] text-[var(--c15)]'
-        }`,
+        `ms-tab-btn text-xs cursor-pointer ${shopMode === 'sell' ? 'is-active' : ''}`,
         () => {
           shopMode = 'sell';
           mountShop(container, state);
@@ -73,7 +69,7 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
       ),
     );
 
-    const filterRow = el('div', 'flex gap-1');
+    const filterRow = el('div', 'flex items-center gap-1 flex-wrap');
     const filters: ['all' | ShopCategory, string][] = [
       ['all', 'Todo'],
       ['item', 'Objetos'],
@@ -84,8 +80,8 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
       filterRow.append(
         createBtn(
           fLabel,
-          `px-2 py-1 border text-[11px] font-bold cursor-pointer ${
-            shopFilter === fKey ? 'bg-[var(--c57)] border-[var(--c1)] text-[var(--c4)]' : 'bg-[var(--c55)] border-[var(--c16)] text-[var(--c15)]'
+          `px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+            shopFilter === fKey ? 'ms-btn-teal' : 'ms-btn-secondary text-[var(--ui-mist)]'
           }`,
           () => {
             shopFilter = fKey;
@@ -97,7 +93,7 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
     topControls.append(modeRow, filterRow);
     panel.appendChild(topControls);
 
-    const list = el('div', 'flex-1 min-h-0 overflow-y-auto flex flex-col gap-1.5 pr-1');
+    const list = el('div', 'flex-1 min-h-0 overflow-y-auto flex flex-col divide-y divide-[var(--ui-border)]/45 pr-1');
     list.dataset.ui = 'shop-list';
     if (shopMode === 'buy') {
       const catalog = getShopCatalog().filter((e) => shopFilter === 'all' || e.category === shopFilter);
@@ -109,18 +105,18 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
               ? state.seedsInventory[entry.id] ?? 0
               : state.solutionsInventory[entry.id] ?? 0;
         const canBuy = state.coins >= entry.buyPrice;
-        const row = el('div', 'bg-[var(--c55)] border border-[var(--c16)] p-2 flex items-center justify-between gap-2');
+        const row = el('div', 'py-2.5 flex items-center justify-between gap-3');
         const info = el('div', 'min-w-0');
         info.innerHTML = `
-          <div class="text-xs font-bold truncate">${entry.name} <span class="text-[10px] text-[var(--c16)]">(Tienes: ${owned})</span></div>
-          <div class="text-[10px] text-[var(--c16)] truncate">${entry.description}</div>
+          <div class="text-xs font-semibold text-[var(--ui-cream)] truncate">${entry.name} <span class="text-[11px] ms-mono text-[var(--ui-mist)]">· x${owned}</span></div>
+          <div class="text-[11px] text-[var(--ui-mist)] truncate mt-0.5">${entry.description}</div>
         `;
         row.append(
           info,
           createBtn(
-            `Comprar (${entry.buyPrice})`,
-            `px-2.5 py-1 border-2 border-[var(--c1)] text-[11px] font-bold shrink-0 ${
-              canBuy ? 'bg-[var(--c43)] text-[var(--c4)] cursor-pointer' : 'bg-[var(--c13)] text-[var(--c11)] cursor-not-allowed'
+            `Comprar · ${entry.buyPrice}`,
+            `px-3 py-1.5 text-[11px] font-bold shrink-0 ${
+              canBuy ? 'ms-btn-sage cursor-pointer' : 'ms-btn-secondary opacity-45 cursor-not-allowed'
             }`,
             () => callbacks.onBuy(entry.id),
             { disabled: !canBuy },
@@ -149,15 +145,15 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
         }
       }
       if (sellEntries.length === 0) {
-        list.appendChild(el('div', 'p-4 text-center text-[var(--c16)]', 'No tienes existencias para vender en esta categoría.'));
+        list.appendChild(el('div', 'py-8 text-center text-[var(--ui-mist)]', 'No tienes existencias para vender en esta categoría.'));
       } else {
         for (const se of sellEntries) {
-          const row = el('div', 'bg-[var(--c55)] border border-[var(--c16)] p-2 flex items-center justify-between gap-2');
+          const row = el('div', 'py-2.5 flex items-center justify-between gap-3');
           row.append(
-            el('div', 'text-xs font-bold truncate', `${se.name} (x${se.qty})`),
+            el('div', 'text-xs font-semibold text-[var(--ui-cream)] truncate', `${se.name} · x${se.qty}`),
             createBtn(
-              `Vender (+${se.price})`,
-              'px-2.5 py-1 bg-[var(--c25)] border-2 border-[var(--c1)] text-[var(--c1)] text-[11px] font-bold cursor-pointer shrink-0',
+              `Vender · +${se.price}`,
+              'ms-btn-primary px-3 py-1.5 text-[11px] font-bold cursor-pointer shrink-0',
               () => callbacks.onSell(se.cat, se.id),
             ),
           );
@@ -179,21 +175,26 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
 
     const panel = el(
       'div',
-      'pixel-panel w-full max-w-[620px] max-h-[86vh] p-3 flex flex-col gap-2.5 text-xs font-bold overflow-hidden pointer-events-auto',
+      'pixel-panel w-full max-w-[640px] max-h-[86vh] p-4 md:p-5 flex flex-col gap-3 text-xs overflow-hidden pointer-events-auto',
     );
     panel.dataset.ui = 'inventory-panel';
-    const header = el('div', 'flex items-center justify-between border-b border-[var(--c16)] pb-2 shrink-0');
+    const header = el('div', 'flex items-center justify-between border-b border-[var(--ui-border)] pb-2.5 shrink-0 gap-2');
+    const titleWrap = el('div', 'flex flex-col gap-0.5 min-w-0');
+    titleWrap.append(
+      el('h2', 'text-base md:text-lg font-semibold text-[var(--ui-cream)] truncate', 'Mochila del Invocador'),
+      el('span', 'text-[11px] ms-mono text-[var(--ui-amber-bright)] font-semibold', `${state.coins} oro`),
+    );
     header.append(
-      el('h2', 'text-sm md:text-base font-bold text-[var(--c15)]', `Mochila del Invocador · Oro: ${state.coins}`),
+      titleWrap,
       createBtn(
         'Cerrar',
-        'px-2.5 py-1 bg-[var(--c55)] border-2 border-[var(--c1)] text-[var(--c15)] text-xs font-bold cursor-pointer',
+        'ms-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0',
         callbacks.onClose,
       ),
     );
     panel.appendChild(header);
 
-    const tabs = el('div', 'grid grid-cols-3 gap-1 shrink-0');
+    const tabs = el('div', 'ms-tab-bar shrink-0');
     const tabList: [typeof invTab, string][] = [
       ['items', 'Objetos'],
       ['seeds', 'Semillas'],
@@ -203,9 +204,7 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
       tabs.appendChild(
         createBtn(
           l,
-          `py-1.5 border-2 text-xs font-bold cursor-pointer ${
-            invTab === k ? 'bg-[var(--c24)] border-[var(--c1)] text-[var(--c4)]' : 'bg-[var(--c55)] border-[var(--c16)] text-[var(--c15)]'
-          }`,
+          `ms-tab-btn text-xs cursor-pointer ${invTab === k ? 'is-active' : ''}`,
           () => {
             invTab = k;
             mountInventory(container, state);
@@ -215,13 +214,13 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
     }
     panel.appendChild(tabs);
 
-    const list = el('div', 'flex-1 min-h-0 overflow-y-auto flex flex-col gap-1.5 pr-1');
+    const list = el('div', 'flex-1 min-h-0 overflow-y-auto flex flex-col divide-y divide-[var(--ui-border)]/45 pr-1');
     list.dataset.ui = 'inventory-list';
     if (invTab === 'items') {
-      const targetRow = el('div', 'bg-[var(--c55)] border border-[var(--c16)] p-2 flex items-center gap-2');
-      targetRow.appendChild(el('label', 'text-[11px]', 'Objetivo al usar:'));
+      const targetRow = el('div', 'pb-2.5 flex items-center gap-2.5');
+      targetRow.appendChild(el('label', 'text-[11px] text-[var(--ui-mist)] shrink-0', 'Objetivo'));
       const sel = document.createElement('select');
-      sel.className = 'flex-1 px-2 py-1 bg-[var(--c4)] border-2 border-[var(--c1)] text-xs font-bold';
+      sel.className = 'flex-1 px-2.5 py-1.5 text-xs font-medium';
       sel.setAttribute('aria-label', 'Objetivo del objeto');
       const optSum = document.createElement('option');
       optSum.value = '';
@@ -242,25 +241,29 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
 
       const ownedItems = getAllItems().filter((it) => (state.itemsInventory[it.id] ?? 0) > 0);
       if (ownedItems.length === 0) {
-        list.appendChild(el('div', 'p-4 text-center text-[var(--c16)]', 'No llevas consumibles.'));
+        list.appendChild(el('div', 'py-8 text-center text-[var(--ui-mist)]', 'No llevas consumibles.'));
       } else {
         for (const it of ownedItems) {
           const qty = state.itemsInventory[it.id] ?? 0;
-          const canWorldUse = it.effect === 'heal_hp' || it.effect === 'heal_mp';
-          const row = el('div', 'bg-[var(--c55)] border border-[var(--c16)] p-2 flex items-center justify-between gap-2');
+          const canWorldUse =
+            it.effect === 'heal_hp' ||
+            it.effect === 'heal_mp' ||
+            it.effect === 'heal_both' ||
+            it.effect === 'grant_xp';
+          const row = el('div', 'py-2.5 flex items-center justify-between gap-3');
           const info = el('div', 'min-w-0');
-          info.innerHTML = `<div class="text-xs font-bold">${it.name} <span class="tabular-nums">x${qty}</span></div><div class="text-[10px] text-[var(--c16)]">${it.description}</div>`;
+          info.innerHTML = `<div class="text-xs font-semibold text-[var(--ui-cream)]">${it.name} <span class="ms-mono text-[var(--ui-amber)]">x${qty}</span></div><div class="text-[11px] text-[var(--ui-mist)] mt-0.5">${it.description}</div>`;
           row.appendChild(info);
           if (canWorldUse) {
             row.appendChild(
               createBtn(
                 'Usar',
-                'px-2.5 py-1 bg-[var(--c43)] border-2 border-[var(--c1)] text-[var(--c4)] text-[11px] font-bold cursor-pointer shrink-0',
+                'ms-btn-sage px-3 py-1.5 text-[11px] font-bold cursor-pointer shrink-0',
                 () => callbacks.onUseWorldItem(it.id, itemTargetMonsterId || undefined),
               ),
             );
           } else {
-            row.appendChild(el('span', 'text-[10px] px-2 py-1 bg-[var(--c4)] border border-[var(--c16)] shrink-0', 'Solo combate'));
+            row.appendChild(el('span', 'text-[11px] text-[var(--ui-muted)] shrink-0', 'Solo combate'));
           }
           list.appendChild(row);
         }
@@ -268,34 +271,40 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
     } else if (invTab === 'seeds') {
       const ownedSeeds = Object.entries(state.seedsInventory).filter(([, q]) => q > 0);
       if (ownedSeeds.length === 0) {
-        list.appendChild(el('div', 'p-4 text-center text-[var(--c16)]', 'No tienes semillas guardadas.'));
+        list.appendChild(el('div', 'py-8 text-center text-[var(--ui-mist)]', 'No tienes semillas guardadas.'));
       } else {
         for (const [id, q] of ownedSeeds) {
           const s = getSeedDef(id);
           if (!s) continue;
-          const card = el('div', 'bg-[var(--c55)] border border-[var(--c16)] p-2 flex flex-col gap-0.5');
-          card.innerHTML = `
-            <div class="flex justify-between"><span>${s.name} (x${q})</span><span class="text-[10px] text-[var(--c24)]">${s.familyLabel} · ${s.rarity}</span></div>
-            <div class="text-[10px] text-[var(--c16)]">${s.description}</div>
-            <div class="text-[10px]">Temperaturas compatibles: ${s.compatibleTemps.join(', ')} · ${s.discoveryInfo}</div>
+          const row = el('div', 'py-2.5 flex flex-col gap-1');
+          row.innerHTML = `
+            <div class="flex justify-between items-center gap-2">
+              <span class="font-semibold text-[var(--ui-cream)]">${s.name} <span class="ms-mono text-[var(--ui-amber)]">x${q}</span></span>
+              <span class="text-[11px] text-[var(--ui-amber)]">${s.familyLabel} · ${s.rarity}</span>
+            </div>
+            <div class="text-[11px] text-[var(--ui-mist)]">${s.description}</div>
+            <div class="text-[10px] text-[var(--ui-muted)]">Temperaturas: ${s.compatibleTemps.join(', ')} · ${s.discoveryInfo}</div>
           `;
-          list.appendChild(card);
+          list.appendChild(row);
         }
       }
     } else {
       const ownedSols = Object.entries(state.solutionsInventory).filter(([, q]) => q > 0);
       if (ownedSols.length === 0) {
-        list.appendChild(el('div', 'p-4 text-center text-[var(--c16)]', 'No tienes soluciones guardadas.'));
+        list.appendChild(el('div', 'py-8 text-center text-[var(--ui-mist)]', 'No tienes soluciones guardadas.'));
       } else {
         for (const [id, q] of ownedSols) {
           const sol = getSolutionDef(id);
           if (!sol) continue;
-          const card = el('div', 'bg-[var(--c55)] border border-[var(--c16)] p-2 flex flex-col gap-0.5');
-          card.innerHTML = `
-            <div class="flex justify-between"><span>${sol.name} (x${q})</span><span class="text-[10px] text-[var(--c57)]">${sol.categoryLabel}</span></div>
-            <div class="text-[10px] text-[var(--c16)]">${sol.description}</div>
+          const row = el('div', 'py-2.5 flex flex-col gap-1');
+          row.innerHTML = `
+            <div class="flex justify-between items-center gap-2">
+              <span class="font-semibold text-[var(--ui-cream)]">${sol.name} <span class="ms-mono text-[var(--ui-amber)]">x${q}</span></span>
+              <span class="text-[11px] text-[var(--ui-teal)]">${sol.categoryLabel}</span>
+            </div>
+            <div class="text-[11px] text-[var(--ui-mist)]">${sol.description}</div>
           `;
-          list.appendChild(card);
+          list.appendChild(row);
         }
       }
     }
@@ -308,61 +317,55 @@ export function createShopAndInventoryUI(callbacks: ShopAndInventoryCallbacks): 
     container.innerHTML = '';
     const panel = el(
       'div',
-      'pixel-panel w-full max-w-[560px] max-h-[85vh] p-3 flex flex-col gap-2.5 text-xs font-bold overflow-hidden pointer-events-auto',
+      'pixel-panel w-full max-w-[580px] max-h-[85vh] p-4 md:p-5 flex flex-col gap-3 text-xs overflow-hidden pointer-events-auto',
     );
     panel.dataset.ui = 'quests-panel';
-    const header = el('div', 'flex items-center justify-between border-b border-[var(--c16)] pb-2');
+    const header = el('div', 'flex items-center justify-between border-b border-[var(--ui-border)] pb-2.5 gap-2');
     header.append(
-      el('h2', 'text-sm md:text-base font-bold text-[var(--c15)]', 'Encargos y Zonas del Claro'),
+      el('h2', 'text-base md:text-lg font-semibold text-[var(--ui-cream)]', 'Encargos y Zonas del Claro'),
       createBtn(
         'Cerrar',
-        'px-2.5 py-1 bg-[var(--c55)] border-2 border-[var(--c1)] text-[var(--c15)] text-xs font-bold cursor-pointer',
+        'ms-btn-secondary px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0',
         callbacks.onClose,
       ),
     );
     panel.appendChild(header);
 
-    const zonesBox = el('div', 'bg-[var(--c0)] text-[var(--c4)] border-2 border-[var(--c1)] p-2 flex flex-col gap-1');
-    zonesBox.appendChild(el('div', 'text-[11px] text-[var(--c25)]', 'Zonas desbloqueadas'));
-    const zPills = el('div', 'flex flex-wrap gap-1.5');
+    const zonesBox = el('div', 'ms-stat-ledger p-3 flex flex-col gap-1');
+    zonesBox.appendChild(el('div', 'text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ui-amber)]', 'Zonas del Valle'));
     const allZones: ('pueblo_central' | 'pradera_rio' | 'senda_bosque')[] = [
       'pueblo_central',
       'pradera_rio',
       'senda_bosque',
     ];
-    for (const z of allZones) {
-      const unlocked = state.unlockedZones.includes(z);
-      zPills.appendChild(
-        el(
-          'span',
-          `px-2 py-0.5 border text-[10px] ${
-            unlocked ? 'bg-[var(--c43)] border-[var(--c4)] text-[var(--c4)]' : 'bg-[var(--c30)] border-[var(--c16)] text-[var(--c16)]'
-          }`,
-          `${getZoneDisplayName(z)}${unlocked ? ' ✓' : ' (Bloqueada)'}`,
-        ),
-      );
-    }
-    zonesBox.appendChild(zPills);
-    panel.appendChild(zonesBox);
+    const zoneLine = allZones
+      .map((z) => `${getZoneDisplayName(z)} (${state.unlockedZones.includes(z) ? 'Abierta' : 'Bloqueada'})`)
+      .join(' · ');
+    zonesBox.appendChild(el('div', 'text-[11px] text-[var(--ui-mist)] leading-relaxed', zoneLine));
+    panel.append(zonesBox, createArtDivider('Encargos activos'));
 
-    const qList = el('div', 'flex-1 overflow-y-auto flex flex-col gap-1.5');
+    const qList = el('div', 'flex-1 overflow-y-auto flex flex-col divide-y divide-[var(--ui-border)]/45 pr-1');
     qList.dataset.ui = 'quest-list';
     for (const q of state.quests) {
       const card = el(
         'div',
-        `p-2.5 border-2 flex flex-col gap-1 ${
-          q.completed ? 'bg-[var(--c43)] border-[var(--c1)] text-[var(--c4)]' : 'bg-[var(--c55)] border-[var(--c16)] text-[var(--c15)]'
+        `py-2.5 pl-3 border-l-2 flex flex-col gap-1 ${
+          q.completed ? 'border-[var(--ui-sage)]' : 'border-[var(--ui-amber)]/70'
         }`,
       );
-      const top = el('div', 'flex justify-between items-center');
+      const top = el('div', 'flex justify-between items-center gap-2');
       top.append(
-        el('span', 'text-xs font-bold', q.title),
-        el('span', 'text-[10px] px-1.5 py-0.5 bg-[var(--c0)] text-[var(--c25)]', q.completed ? 'COMPLETADO' : 'ACTIVO'),
+        el('span', 'text-xs font-semibold text-[var(--ui-cream)]', q.title),
+        el(
+          'span',
+          `text-[11px] font-semibold shrink-0 ${q.completed ? 'text-[var(--ui-sage)]' : 'text-[var(--ui-amber)]'}`,
+          q.completed ? 'Completado' : 'En curso',
+        ),
       );
       card.append(
         top,
-        el('div', 'text-[11px] opacity-90', q.description),
-        el('div', 'text-[10px] opacity-90', `Recompensa: +${q.rewardCoins} oro${q.rewardSeedId ? ' + Semilla especial' : ''}`),
+        el('div', 'text-[11px] text-[var(--ui-mist)] leading-relaxed', q.description),
+        el('div', 'text-[11px] ms-mono text-[var(--ui-amber)]', `Recompensa: +${q.rewardCoins} oro${q.rewardSeedId ? ' + Semilla especial' : ''}`),
       );
       qList.appendChild(card);
     }

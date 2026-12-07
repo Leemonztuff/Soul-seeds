@@ -145,7 +145,7 @@ export const RAMPS = {
 } as const;
 
 export const ROLES = {
-  grassShadow: 30,
+  grassShadow: 38,
   nightSky: 0,
   nightVoid: 10,
   morningFog: 34,
@@ -153,8 +153,8 @@ export const ROLES = {
   goldenSun: 18,
   morningSun: 19,
   moonLight: 33,
-  hemiDaySky: 34,
-  hemiDayGround: 11,
+  hemiDaySky: 59,
+  hemiDayGround: 43,
   hemiNightSky: 31,
   hemiNightGround: 30,
   campfireLight: 25,

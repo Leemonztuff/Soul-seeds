@@ -3,7 +3,15 @@ import type { MonsterInstance } from '../monsters/types';
 export const SAVE_STORAGE_KEY = 'monster_seed_reborn_save_v1';
 export const CURRENT_SAVE_VERSION = 2;
 
-export type ZoneId = 'pueblo_central' | 'pradera_rio' | 'senda_bosque';
+export type ContinentId = 'valle_inicial' | 'archipielago_solsticio';
+export type ZoneId =
+  | 'pueblo_central'
+  | 'pradera_rio'
+  | 'senda_bosque'
+  | 'puerto_brisa'
+  | 'meseta_basalto'
+  | 'selva_cristal'
+  | 'ciudadela_sol';
 export type QualityLevel = 'high' | 'medium' | 'low';
 
 export interface QuestProgress {
@@ -13,6 +21,22 @@ export interface QuestProgress {
   completed: boolean;
   rewardCoins: number;
   rewardSeedId?: string;
+}
+
+export interface EncyclopediaProgress {
+  seenSpecies: string[];
+  obtainedSpecies: string[];
+  mutatedSpecies: string[];
+  discoveredSeeds: string[];
+  discoveredSolutions: string[];
+  discoveredItems: string[];
+  discoveredSkills: string[];
+  discoveredRecipes: string[];
+  discoveredZones: ZoneId[];
+  milestones: string[];
+  totalIncubations: number;
+  totalMutations: number;
+  totalBattlesWon: number;
 }
 
 export interface SaveDataV2 {
@@ -29,6 +53,7 @@ export interface SaveDataV2 {
   summonerXp: number;
   summonerLevel: number;
   playerPos: { x: number; z: number };
+  currentContinent?: ContinentId;
   currentZone: ZoneId;
   unlockedZones: ZoneId[];
   discoveredSeeds: string[];
@@ -42,8 +67,14 @@ export interface SaveDataV2 {
   qualityLevel: QualityLevel;
   soundEnabled: boolean;
   defeatedEnemies: string[];
+  wildCooldownUntilHours?: Record<string, number>;
   gatheredWorldSeeds?: number;
   gatheredWorldSolutions?: number;
+  encyclopedia?: EncyclopediaProgress;
+}
+
+function normalizeContinentId(raw: unknown): ContinentId {
+  return raw === 'archipielago_solsticio' ? 'archipielago_solsticio' : 'valle_inicial';
 }
 
 export function migrateSaveData(raw: unknown): SaveDataV2 | null {
@@ -56,6 +87,7 @@ export function migrateSaveData(raw: unknown): SaveDataV2 | null {
     return {
       ...(obj as unknown as SaveDataV2),
       version: CURRENT_SAVE_VERSION,
+      currentContinent: normalizeContinentId(obj.currentContinent),
       permadeathEnabled: typeof obj.permadeathEnabled === 'boolean' ? obj.permadeathEnabled : true,
       qualityLevel: (obj.qualityLevel as QualityLevel) ?? 'medium',
       soundEnabled: typeof obj.soundEnabled === 'boolean' ? obj.soundEnabled : true,
@@ -71,8 +103,16 @@ export function migrateSaveData(raw: unknown): SaveDataV2 | null {
     const v2 = obj as unknown as SaveDataV2;
     return {
       ...v2,
+      currentContinent: normalizeContinentId(obj.currentContinent),
       gatheredWorldSeeds: typeof obj.gatheredWorldSeeds === 'number' ? obj.gatheredWorldSeeds : 0,
       gatheredWorldSolutions: typeof obj.gatheredWorldSolutions === 'number' ? obj.gatheredWorldSolutions : 0,
+      wildCooldownUntilHours:
+        obj.wildCooldownUntilHours && typeof obj.wildCooldownUntilHours === 'object'
+          ? (obj.wildCooldownUntilHours as Record<string, number>)
+          : {},
+      encyclopedia: obj.encyclopedia && typeof obj.encyclopedia === 'object'
+        ? (obj.encyclopedia as EncyclopediaProgress)
+        : undefined,
     };
   }
 

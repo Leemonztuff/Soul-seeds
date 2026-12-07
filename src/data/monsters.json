@@ -55,7 +55,7 @@
       "defensiveness": 88
     },
     "startingSkills": ["sk_strike", "sk_iron_guard", "sk_mend_light"],
-    "unlockableSkills": ["sk_venom_thorn"]
+    "unlockableSkills": ["sk_venom_thorn", "sk_vital_bloom"]
   },
   {
     "id": "aquafin",
@@ -84,7 +84,7 @@
       "defensiveness": 58
     },
     "startingSkills": ["sk_strike", "sk_frost_wave"],
-    "unlockableSkills": ["sk_mend_light", "sk_iron_guard"]
+    "unlockableSkills": ["sk_tidal_lance", "sk_mend_light", "sk_iron_guard"]
   },
   {
     "id": "stoneclaw",
@@ -113,7 +113,7 @@
       "defensiveness": 84
     },
     "startingSkills": ["sk_strike", "sk_iron_guard"],
-    "unlockableSkills": ["sk_ember_orb", "sk_nova_special"]
+    "unlockableSkills": ["sk_magma_fang", "sk_ember_orb", "sk_nova_special"]
   },
   {
     "id": "wispkin",
@@ -142,7 +142,7 @@
       "defensiveness": 72
     },
     "startingSkills": ["sk_strike", "sk_frost_wave", "sk_mend_light"],
-    "unlockableSkills": ["sk_nova_special", "sk_iron_guard"]
+    "unlockableSkills": ["sk_abyss_pulse", "sk_crystal_aegis"]
   },
   {
     "id": "thornbeast",
@@ -171,7 +171,7 @@
       "defensiveness": 30
     },
     "startingSkills": ["sk_strike", "sk_venom_thorn"],
-    "unlockableSkills": ["sk_pierce_shot", "sk_nova_special"]
+    "unlockableSkills": ["sk_pierce_shot", "sk_briar_storm"]
   },
   {
     "id": "pyrohorn",
@@ -199,8 +199,8 @@
       "aggressiveness": 80,
       "defensiveness": 35
     },
-    "startingSkills": ["sk_strike", "sk_ember_orb"],
-    "unlockableSkills": ["sk_nova_special"]
+    "startingSkills": ["sk_strike", "sk_magma_fang"],
+    "unlockableSkills": ["sk_ember_orb", "sk_nova_special"]
   },
   {
     "id": "cindefox",
@@ -229,7 +229,7 @@
       "defensiveness": 28
     },
     "startingSkills": ["sk_strike", "sk_ember_orb"],
-    "unlockableSkills": ["sk_pierce_shot", "sk_nova_special"]
+    "unlockableSkills": ["sk_pierce_shot", "sk_solar_flare"]
   },
   {
     "id": "magmagolem",
@@ -258,7 +258,7 @@
       "defensiveness": 82
     },
     "startingSkills": ["sk_strike", "sk_iron_guard"],
-    "unlockableSkills": ["sk_ember_orb", "sk_nova_special"]
+    "unlockableSkills": ["sk_magma_fang", "sk_nova_special"]
   },
   {
     "id": "breezefawn",
@@ -315,7 +315,7 @@
       "aggressiveness": 62,
       "defensiveness": 48
     },
-    "startingSkills": ["sk_strike", "sk_pierce_shot"],
+    "startingSkills": ["sk_strike", "sk_gale_wing"],
     "unlockableSkills": ["sk_mend_light", "sk_venom_thorn"]
   },
   {
@@ -345,7 +345,7 @@
       "defensiveness": 86
     },
     "startingSkills": ["sk_strike", "sk_iron_guard"],
-    "unlockableSkills": ["sk_venom_thorn", "sk_mend_light"]
+    "unlockableSkills": ["sk_venom_thorn", "sk_vital_bloom"]
   },
   {
     "id": "tidefrog",
@@ -374,7 +374,7 @@
       "defensiveness": 62
     },
     "startingSkills": ["sk_strike", "sk_frost_wave"],
-    "unlockableSkills": ["sk_mend_light", "sk_iron_guard"]
+    "unlockableSkills": ["sk_mend_light", "sk_tidal_lance"]
   },
   {
     "id": "coralwisp",
@@ -403,7 +403,7 @@
       "defensiveness": 70
     },
     "startingSkills": ["sk_strike", "sk_frost_wave", "sk_mend_light"],
-    "unlockableSkills": ["sk_iron_guard", "sk_nova_special"]
+    "unlockableSkills": ["sk_crystal_aegis", "sk_abyss_pulse"]
   },
   {
     "id": "abyssshell",
@@ -431,8 +431,8 @@
       "aggressiveness": 48,
       "defensiveness": 88
     },
-    "startingSkills": ["sk_strike", "sk_iron_guard"],
-    "unlockableSkills": ["sk_frost_wave", "sk_nova_special"]
+    "startingSkills": ["sk_strike", "sk_crystal_aegis"],
+    "unlockableSkills": ["sk_tidal_lance", "sk_abyss_pulse"]
   },
   {
     "id": "auradrake",
@@ -442,7 +442,7 @@
     "element": "ignis",
     "archetype": "avian",
     "paletteColors": [3, 18, 25],
-    "description": "Variante mítica nacida de temperaturas óptimas o mutación excepcional.",
+    "description": "Variante mítica alada nacida de temperaturas óptimas o mutación excepcional.",
     "baseStats": {
       "hp": 62,
       "mp": 24,
@@ -460,7 +460,500 @@
       "aggressiveness": 78,
       "defensiveness": 60
     },
-    "startingSkills": ["sk_strike", "sk_ember_orb", "sk_nova_special"],
-    "unlockableSkills": ["sk_mend_light", "sk_iron_guard"]
+    "startingSkills": ["sk_strike", "sk_solar_flare", "sk_nova_special"],
+    "unlockableSkills": ["sk_gale_wing", "sk_iron_guard"]
+  },
+  {
+    "id": "ashjackal",
+    "name": "Chacal Ceniza",
+    "family": "ignis",
+    "category": "Cazador Ceniza",
+    "element": "ignis",
+    "archetype": "horned",
+    "paletteColors": [15, 24, 25],
+    "description": "Acechante veloz de pelaje tiznado que desgarra líneas enemigas con fuego.",
+    "baseStats": {
+      "hp": 46,
+      "mp": 15,
+      "physicalAttack": 18,
+      "physicalDefense": 11,
+      "mentalDefense": 10,
+      "agility": 20,
+      "actionPower": 16,
+      "elementalPower": 14
+    },
+    "defaultBehavior": {
+      "willToFight": 79,
+      "summonSpeed": 82,
+      "obedience": 66,
+      "aggressiveness": 85,
+      "defensiveness": 32
+    },
+    "startingSkills": ["sk_strike", "sk_magma_fang"],
+    "unlockableSkills": ["sk_pierce_shot", "sk_nova_special"]
+  },
+  {
+    "id": "forgebeetle",
+    "name": "Escarabajo Forja",
+    "family": "ignis",
+    "category": "Escarabajo Forja",
+    "element": "ignis",
+    "archetype": "golem",
+    "paletteColors": [20, 24, 3],
+    "description": "Insecto acorazado de mandíbulas candentes capaz de resistir golpes directos.",
+    "baseStats": {
+      "hp": 58,
+      "mp": 14,
+      "physicalAttack": 17,
+      "physicalDefense": 19,
+      "mentalDefense": 12,
+      "agility": 10,
+      "actionPower": 14,
+      "elementalPower": 13
+    },
+    "defaultBehavior": {
+      "willToFight": 84,
+      "summonSpeed": 54,
+      "obedience": 78,
+      "aggressiveness": 62,
+      "defensiveness": 80
+    },
+    "startingSkills": ["sk_strike", "sk_magma_fang", "sk_iron_guard"],
+    "unlockableSkills": ["sk_ember_orb", "sk_nova_special"]
+  },
+  {
+    "id": "cinderwyrm",
+    "name": "Sierpe Brasa",
+    "family": "ignis",
+    "category": "Sierpe Brasa",
+    "element": "ignis",
+    "archetype": "horned",
+    "paletteColors": [23, 24, 18],
+    "description": "Serpiente serpentina de escamas incandescentes que dispara orbes a distancia.",
+    "baseStats": {
+      "hp": 50,
+      "mp": 22,
+      "physicalAttack": 14,
+      "physicalDefense": 12,
+      "mentalDefense": 16,
+      "agility": 17,
+      "actionPower": 16,
+      "elementalPower": 19
+    },
+    "defaultBehavior": {
+      "willToFight": 76,
+      "summonSpeed": 72,
+      "obedience": 70,
+      "aggressiveness": 76,
+      "defensiveness": 44
+    },
+    "startingSkills": ["sk_strike", "sk_ember_orb"],
+    "unlockableSkills": ["sk_solar_flare", "sk_magma_fang"]
+  },
+  {
+    "id": "suncrest",
+    "name": "Cresta Solar",
+    "family": "ignis",
+    "category": "Cresta Solar",
+    "element": "ignis",
+    "archetype": "avian",
+    "paletteColors": [25, 18, 19],
+    "description": "Halcón coronado por plumas doradas. Golpea rápido desde la retaguardia.",
+    "baseStats": {
+      "hp": 43,
+      "mp": 21,
+      "physicalAttack": 15,
+      "physicalDefense": 10,
+      "mentalDefense": 14,
+      "agility": 21,
+      "actionPower": 17,
+      "elementalPower": 18
+    },
+    "defaultBehavior": {
+      "willToFight": 74,
+      "summonSpeed": 90,
+      "obedience": 75,
+      "aggressiveness": 79,
+      "defensiveness": 36
+    },
+    "startingSkills": ["sk_strike", "sk_gale_wing", "sk_ember_orb"],
+    "unlockableSkills": ["sk_solar_flare", "sk_nova_special"]
+  },
+  {
+    "id": "lampdjinn",
+    "name": "Genio Crisol",
+    "family": "ignis",
+    "category": "Genio Crisol",
+    "element": "ignis",
+    "archetype": "wisp",
+    "paletteColors": [24, 3, 25],
+    "description": "Espíritu flotante de fragua antigua que concentra poder elemental puro.",
+    "baseStats": {
+      "hp": 41,
+      "mp": 26,
+      "physicalAttack": 10,
+      "physicalDefense": 10,
+      "mentalDefense": 19,
+      "agility": 16,
+      "actionPower": 17,
+      "elementalPower": 22
+    },
+    "defaultBehavior": {
+      "willToFight": 68,
+      "summonSpeed": 80,
+      "obedience": 82,
+      "aggressiveness": 66,
+      "defensiveness": 54
+    },
+    "startingSkills": ["sk_strike", "sk_solar_flare"],
+    "unlockableSkills": ["sk_nova_special", "sk_iron_guard"]
+  },
+  {
+    "id": "basaltusk",
+    "name": "Colmillo Basalto",
+    "family": "ignis",
+    "category": "Titanio Volcánico",
+    "element": "ignis",
+    "archetype": "golem",
+    "paletteColors": [30, 23, 25],
+    "description": "Gólem masivo de obsidiana roja que aplasta defensas con fuerza bruta.",
+    "baseStats": {
+      "hp": 70,
+      "mp": 13,
+      "physicalAttack": 21,
+      "physicalDefense": 21,
+      "mentalDefense": 12,
+      "agility": 6,
+      "actionPower": 14,
+      "elementalPower": 13
+    },
+    "defaultBehavior": {
+      "willToFight": 90,
+      "summonSpeed": 35,
+      "obedience": 74,
+      "aggressiveness": 70,
+      "defensiveness": 86
+    },
+    "startingSkills": ["sk_strike", "sk_magma_fang", "sk_iron_guard"],
+    "unlockableSkills": ["sk_nova_special"]
+  },
+  {
+    "id": "fernviper",
+    "name": "Víbora Helecho",
+    "family": "sylva",
+    "category": "Víbora Helecho",
+    "element": "sylva",
+    "archetype": "horned",
+    "paletteColors": [42, 44, 45],
+    "description": "Sierpe mimética del sotobosque que envenena y embosca a distancia.",
+    "baseStats": {
+      "hp": 47,
+      "mp": 19,
+      "physicalAttack": 15,
+      "physicalDefense": 11,
+      "mentalDefense": 14,
+      "agility": 18,
+      "actionPower": 16,
+      "elementalPower": 16
+    },
+    "defaultBehavior": {
+      "willToFight": 73,
+      "summonSpeed": 78,
+      "obedience": 72,
+      "aggressiveness": 74,
+      "defensiveness": 42
+    },
+    "startingSkills": ["sk_strike", "sk_venom_thorn"],
+    "unlockableSkills": ["sk_briar_storm", "sk_mend_light"]
+  },
+  {
+    "id": "petalwisp",
+    "name": "Ninfa Pétalo",
+    "family": "sylva",
+    "category": "Ninfa Pétalo",
+    "element": "sylva",
+    "archetype": "wisp",
+    "paletteColors": [44, 29, 45],
+    "description": "Espíritu floral benévolo experto en regeneración y apoyo al escuadrón.",
+    "baseStats": {
+      "hp": 42,
+      "mp": 26,
+      "physicalAttack": 8,
+      "physicalDefense": 11,
+      "mentalDefense": 20,
+      "agility": 16,
+      "actionPower": 16,
+      "elementalPower": 20
+    },
+    "defaultBehavior": {
+      "willToFight": 62,
+      "summonSpeed": 82,
+      "obedience": 90,
+      "aggressiveness": 35,
+      "defensiveness": 82
+    },
+    "startingSkills": ["sk_strike", "sk_mend_light", "sk_vital_bloom"],
+    "unlockableSkills": ["sk_briar_storm", "sk_iron_guard"]
+  },
+  {
+    "id": "barkscarab",
+    "name": "Escaraba Roble",
+    "family": "sylva",
+    "category": "Escaraba Roble",
+    "element": "sylva",
+    "archetype": "golem",
+    "paletteColors": [16, 43, 45],
+    "description": "Escarabajo gigante de madera viva que sostiene la vanguardia del claro.",
+    "baseStats": {
+      "hp": 61,
+      "mp": 15,
+      "physicalAttack": 16,
+      "physicalDefense": 20,
+      "mentalDefense": 14,
+      "agility": 9,
+      "actionPower": 13,
+      "elementalPower": 12
+    },
+    "defaultBehavior": {
+      "willToFight": 85,
+      "summonSpeed": 50,
+      "obedience": 82,
+      "aggressiveness": 50,
+      "defensiveness": 86
+    },
+    "startingSkills": ["sk_strike", "sk_iron_guard"],
+    "unlockableSkills": ["sk_venom_thorn", "sk_vital_bloom"]
+  },
+  {
+    "id": "galehawk",
+    "name": "Halcón Alisio",
+    "family": "sylva",
+    "category": "Halcón Alisio",
+    "element": "wind",
+    "archetype": "avian",
+    "paletteColors": [40, 41, 18],
+    "description": "Cazador aéreo veloz impulsado por corrientes de viento y plumas afiladas.",
+    "baseStats": {
+      "hp": 43,
+      "mp": 18,
+      "physicalAttack": 16,
+      "physicalDefense": 10,
+      "mentalDefense": 13,
+      "agility": 22,
+      "actionPower": 18,
+      "elementalPower": 15
+    },
+    "defaultBehavior": {
+      "willToFight": 77,
+      "summonSpeed": 92,
+      "obedience": 78,
+      "aggressiveness": 76,
+      "defensiveness": 40
+    },
+    "startingSkills": ["sk_strike", "sk_pierce_shot", "sk_gale_wing"],
+    "unlockableSkills": ["sk_briar_storm"]
+  },
+  {
+    "id": "sproutimp",
+    "name": "Duende Brote",
+    "family": "sylva",
+    "category": "Duende Brote",
+    "element": "sylva",
+    "archetype": "fox",
+    "paletteColors": [43, 45, 18],
+    "description": "Travesura del bosque muy rápido al materializarse y hábil con zarzas.",
+    "baseStats": {
+      "hp": 43,
+      "mp": 20,
+      "physicalAttack": 14,
+      "physicalDefense": 11,
+      "mentalDefense": 14,
+      "agility": 18,
+      "actionPower": 15,
+      "elementalPower": 16
+    },
+    "defaultBehavior": {
+      "willToFight": 70,
+      "summonSpeed": 86,
+      "obedience": 74,
+      "aggressiveness": 68,
+      "defensiveness": 46
+    },
+    "startingSkills": ["sk_strike", "sk_venom_thorn", "sk_mend_light"],
+    "unlockableSkills": ["sk_briar_storm", "sk_vital_bloom"]
+  },
+  {
+    "id": "glacierwing",
+    "name": "Ala Glaciar",
+    "family": "aqua",
+    "category": "Ala Glaciar",
+    "element": "wind",
+    "archetype": "avian",
+    "paletteColors": [58, 59, 14],
+    "description": "Ave marina de escarcha capaz de combinar ráfagas veloces y olas arcanas.",
+    "baseStats": {
+      "hp": 46,
+      "mp": 21,
+      "physicalAttack": 14,
+      "physicalDefense": 11,
+      "mentalDefense": 16,
+      "agility": 20,
+      "actionPower": 17,
+      "elementalPower": 18
+    },
+    "defaultBehavior": {
+      "willToFight": 74,
+      "summonSpeed": 86,
+      "obedience": 80,
+      "aggressiveness": 66,
+      "defensiveness": 52
+    },
+    "startingSkills": ["sk_strike", "sk_gale_wing", "sk_frost_wave"],
+    "unlockableSkills": ["sk_abyss_pulse", "sk_crystal_aegis"]
+  },
+  {
+    "id": "tidalwyrm",
+    "name": "Sierpe Abisal",
+    "family": "aqua",
+    "category": "Sierpe Abisal",
+    "element": "aqua",
+    "archetype": "horned",
+    "paletteColors": [56, 58, 5],
+    "description": "Dragón marino sinuoso que combina golpes mareales con pulsos de profundidad.",
+    "baseStats": {
+      "hp": 54,
+      "mp": 22,
+      "physicalAttack": 16,
+      "physicalDefense": 14,
+      "mentalDefense": 17,
+      "agility": 16,
+      "actionPower": 16,
+      "elementalPower": 19
+    },
+    "defaultBehavior": {
+      "willToFight": 80,
+      "summonSpeed": 72,
+      "obedience": 75,
+      "aggressiveness": 74,
+      "defensiveness": 56
+    },
+    "startingSkills": ["sk_strike", "sk_tidal_lance", "sk_frost_wave"],
+    "unlockableSkills": ["sk_abyss_pulse", "sk_crystal_aegis"]
+  },
+  {
+    "id": "kelptoad",
+    "name": "Sapo Alga",
+    "family": "aqua",
+    "category": "Sapo Alga",
+    "element": "aqua",
+    "archetype": "amphibian",
+    "paletteColors": [39, 57, 45],
+    "description": "Anfibio robusto cubierto de algas curativas. Excelente guardián fluvial.",
+    "baseStats": {
+      "hp": 57,
+      "mp": 19,
+      "physicalAttack": 13,
+      "physicalDefense": 15,
+      "mentalDefense": 16,
+      "agility": 11,
+      "actionPower": 14,
+      "elementalPower": 15
+    },
+    "defaultBehavior": {
+      "willToFight": 76,
+      "summonSpeed": 60,
+      "obedience": 84,
+      "aggressiveness": 46,
+      "defensiveness": 78
+    },
+    "startingSkills": ["sk_strike", "sk_mend_light", "sk_tidal_lance"],
+    "unlockableSkills": ["sk_vital_bloom", "sk_crystal_aegis"]
+  },
+  {
+    "id": "frostgolem",
+    "name": "Gólem Escarcha",
+    "family": "aqua",
+    "category": "Gólem Escarcha",
+    "element": "aqua",
+    "archetype": "golem",
+    "paletteColors": [57, 59, 5],
+    "description": "Coloso glacial tallado en hielo eterno. Soporta asaltos físicos y mágicos.",
+    "baseStats": {
+      "hp": 66,
+      "mp": 18,
+      "physicalAttack": 17,
+      "physicalDefense": 20,
+      "mentalDefense": 18,
+      "agility": 7,
+      "actionPower": 14,
+      "elementalPower": 17
+    },
+    "defaultBehavior": {
+      "willToFight": 86,
+      "summonSpeed": 40,
+      "obedience": 80,
+      "aggressiveness": 54,
+      "defensiveness": 90
+    },
+    "startingSkills": ["sk_strike", "sk_crystal_aegis"],
+    "unlockableSkills": ["sk_frost_wave", "sk_abyss_pulse"]
+  },
+  {
+    "id": "pearlcrab",
+    "name": "Cangrejo Perla",
+    "family": "aqua",
+    "category": "Crustáceo Perla",
+    "element": "aqua",
+    "archetype": "golem",
+    "paletteColors": [58, 55, 28],
+    "description": "Guardián costero con pinzas nacaradas y caparazón brillante ante el mar.",
+    "baseStats": {
+      "hp": 55,
+      "mp": 17,
+      "physicalAttack": 15,
+      "physicalDefense": 18,
+      "mentalDefense": 17,
+      "agility": 11,
+      "actionPower": 15,
+      "elementalPower": 15
+    },
+    "defaultBehavior": {
+      "willToFight": 78,
+      "summonSpeed": 56,
+      "obedience": 80,
+      "aggressiveness": 58,
+      "defensiveness": 76
+    },
+    "startingSkills": ["sk_strike", "sk_tidal_lance", "sk_crystal_aegis"],
+    "unlockableSkills": ["sk_frost_wave", "sk_abyss_pulse"]
+  },
+  {
+    "id": "lamia",
+    "name": "Lamia",
+    "family": "sylva",
+    "category": "Hechicera Ofidia",
+    "element": "sylva",
+    "archetype": "wisp",
+    "paletteColors": [61, 50, 3],
+    "description": "Criatura mítica mitad mujer y mitad serpiente de silueta grácil, torso humano y larga cola ofidia iridiscente que cautiva antes de lanzar hechizos.",
+    "baseStats": {
+      "hp": 49,
+      "mp": 24,
+      "physicalAttack": 14,
+      "physicalDefense": 12,
+      "mentalDefense": 18,
+      "agility": 19,
+      "actionPower": 17,
+      "elementalPower": 20
+    },
+    "defaultBehavior": {
+      "willToFight": 78,
+      "summonSpeed": 82,
+      "obedience": 76,
+      "aggressiveness": 70,
+      "defensiveness": 55
+    },
+    "startingSkills": ["sk_strike", "sk_venom_thorn", "sk_mend_light"],
+    "unlockableSkills": ["sk_briar_storm", "sk_vital_bloom"]
   }
 ]

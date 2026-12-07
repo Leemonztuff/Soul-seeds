@@ -192,3 +192,53 @@ export function playSfx(type: SfxType): void {
     // Audio context policy errors ignored
   }
 }
+
+export function playCreatureVocalization(element: string, action: 'summon' | 'attack' | 'hurt' | 'faint'): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    const baseFreq = element === 'ignis' ? 320 : element === 'aqua' ? 240 : element === 'sylva' ? 380 : 300;
+    if (action === 'summon') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(baseFreq * 0.75, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + 0.3);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.35);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    } else if (action === 'attack') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(baseFreq * 1.25, now);
+      osc.frequency.setValueAtTime(baseFreq * 0.85, now + 0.1);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    } else if (action === 'hurt') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(baseFreq * 0.9, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.5, now + 0.15);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    } else {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(baseFreq * 0.6, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.4);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.45);
+      osc.start(now);
+      osc.stop(now + 0.45);
+    }
+  } catch {
+    // ignore
+  }
+}
+

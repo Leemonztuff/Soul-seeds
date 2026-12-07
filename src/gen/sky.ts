@@ -18,8 +18,8 @@ export interface TimeOfDayLighting {
   warmGrading: number;
 }
 
-const C_MORNING_SKY = makePaletteThreeColor(ROLES.morningFog);
-const C_NOON_SKY = makePaletteThreeColor(ROLES.morningFog);
+const C_MORNING_SKY = makePaletteThreeColor(ROLES.morningFog).lerp(makePaletteThreeColor(59), 0.35);
+const C_NOON_SKY = makePaletteThreeColor(58).lerp(makePaletteThreeColor(59), 0.55);
 const C_GOLDEN_SKY = makePaletteThreeColor(49); // durazno
 const C_NIGHT_SKY = makePaletteThreeColor(ROLES.nightSky);
 
@@ -27,8 +27,8 @@ const C_MORNING_SUN = makePaletteThreeColor(ROLES.morningSun);
 const C_GOLDEN_SUN = makePaletteThreeColor(ROLES.campfireLight);
 const C_NIGHT_MOON = makePaletteThreeColor(ROLES.moonLight);
 
-const C_HEMI_DAY_SKY = makePaletteThreeColor(ROLES.hemiDaySky);
-const C_HEMI_DAY_GND = makePaletteThreeColor(ROLES.hemiDayGround);
+const C_HEMI_DAY_SKY = makePaletteThreeColor(ROLES.hemiDaySky).lerp(makePaletteThreeColor(ROLES.morningFog), 0.35);
+const C_HEMI_DAY_GND = makePaletteThreeColor(ROLES.hemiDayGround).lerp(makePaletteThreeColor(54), 0.36);
 const C_HEMI_NIGHT_SKY = makePaletteThreeColor(ROLES.hemiNightSky);
 const C_HEMI_NIGHT_GND = makePaletteThreeColor(ROLES.hemiNightGround);
 
@@ -53,24 +53,26 @@ export function evaluateTimeOfDay(hours: number, out: TimeOfDayLighting): TimeOf
   } else if (morningMist > 0.35) {
     out.skyColor.copy(C_NOON_SKY).lerp(C_MORNING_SKY, morningMist);
   } else {
-    out.skyColor.copy(C_NOON_SKY).lerp(C_GOLDEN_SKY, goldenHour * 0.9);
+    out.skyColor.copy(C_NOON_SKY).lerp(C_GOLDEN_SKY, goldenHour * 0.85);
   }
 
   out.fogColor.copy(out.skyColor);
-  out.fogDensity = 0.0085 + morningMist * 0.014 + nightFactor * 0.0055;
+  out.fogDensity = 0.0055 + morningMist * 0.009 + nightFactor * 0.0045;
 
   const sunAngle = ((h - 6) / 12) * Math.PI;
   const sunHeight = Math.max(8, Math.sin(sunAngle) * 26);
+  const moonMix = smoothstep(0.42, 0.85, nightFactor);
+  const lightY = sunHeight * (1 - moonMix) + 20 * moonMix;
   const sunX = -Math.cos(sunAngle) * 20 - 4;
-  out.sunPosition.set(sunX, nightFactor > 0.7 ? 20 : sunHeight, 16);
+  out.sunPosition.set(sunX, lightY, 16);
 
   out.sunColor.copy(C_MORNING_SUN).lerp(C_GOLDEN_SUN, goldenHour).lerp(C_NIGHT_MOON, nightFactor);
-  out.sunIntensity = 0.58 * nightFactor + 2.25 * dayAmount;
+  out.sunIntensity = 0.65 * nightFactor + 2.05 * dayAmount;
 
   out.hemiSky.copy(C_HEMI_DAY_SKY).lerp(C_HEMI_NIGHT_SKY, nightFactor);
   out.hemiGround.copy(C_HEMI_DAY_GND).lerp(C_HEMI_NIGHT_GND, nightFactor);
-  out.hemiIntensity = 0.64 * nightFactor + 1.15 * dayAmount;
-  out.warmGrading = Math.min(1, 0.5 + goldenHour * 0.5);
+  out.hemiIntensity = 0.74 * nightFactor + 1.32 * dayAmount;
+  out.warmGrading = Math.min(1, 0.55 + goldenHour * 0.45);
 
   return out;
 }
