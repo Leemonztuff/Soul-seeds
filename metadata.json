@@ -1,0 +1,8 @@
+{
+  "name": "Monster seed reborn",
+  "description": "JRPG táctico 3D isométrico inspirado en PS1: explora, recolecta semillas y soluciones, incuba criaturas y combate por turnos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

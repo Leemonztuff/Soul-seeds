@@ -1,0 +1,466 @@
+[
+  {
+    "id": "emberling",
+    "name": "Emberling",
+    "family": "ignis",
+    "category": "Elemental de Fuego",
+    "element": "ignis",
+    "archetype": "fox",
+    "paletteColors": [24, 23, 3],
+    "description": "Pequeña criatura elemental de cuerpo compacto, cuernos curvos y cola ardiente.",
+    "baseStats": {
+      "hp": 44,
+      "mp": 18,
+      "physicalAttack": 15,
+      "physicalDefense": 10,
+      "mentalDefense": 12,
+      "agility": 17,
+      "actionPower": 14,
+      "elementalPower": 17
+    },
+    "defaultBehavior": {
+      "willToFight": 74,
+      "summonSpeed": 84,
+      "obedience": 72,
+      "aggressiveness": 78,
+      "defensiveness": 32
+    },
+    "startingSkills": ["sk_strike", "sk_ember_orb"],
+    "unlockableSkills": ["sk_pierce_shot", "sk_nova_special"]
+  },
+  {
+    "id": "mossback",
+    "name": "Mossback",
+    "family": "sylva",
+    "category": "Guardián Vegetal",
+    "element": "sylva",
+    "archetype": "golem",
+    "paletteColors": [43, 21, 45],
+    "description": "Criatura vegetal defensiva de caparazón de corteza, musgo espeso y hojas brotadas.",
+    "baseStats": {
+      "hp": 62,
+      "mp": 16,
+      "physicalAttack": 14,
+      "physicalDefense": 19,
+      "mentalDefense": 15,
+      "agility": 8,
+      "actionPower": 13,
+      "elementalPower": 13
+    },
+    "defaultBehavior": {
+      "willToFight": 82,
+      "summonSpeed": 48,
+      "obedience": 84,
+      "aggressiveness": 42,
+      "defensiveness": 88
+    },
+    "startingSkills": ["sk_strike", "sk_iron_guard", "sk_mend_light"],
+    "unlockableSkills": ["sk_venom_thorn"]
+  },
+  {
+    "id": "aquafin",
+    "name": "Aquafin",
+    "family": "aqua",
+    "category": "Nadador de Marea",
+    "element": "aqua",
+    "archetype": "amphibian",
+    "paletteColors": [57, 59, 5],
+    "description": "Criatura acuática ágil con aletas estilizadas, escamas brillantes y cola nadadora.",
+    "baseStats": {
+      "hp": 48,
+      "mp": 20,
+      "physicalAttack": 12,
+      "physicalDefense": 12,
+      "mentalDefense": 16,
+      "agility": 16,
+      "actionPower": 15,
+      "elementalPower": 17
+    },
+    "defaultBehavior": {
+      "willToFight": 70,
+      "summonSpeed": 76,
+      "obedience": 78,
+      "aggressiveness": 56,
+      "defensiveness": 58
+    },
+    "startingSkills": ["sk_strike", "sk_frost_wave"],
+    "unlockableSkills": ["sk_mend_light", "sk_iron_guard"]
+  },
+  {
+    "id": "stoneclaw",
+    "name": "Stoneclaw",
+    "family": "ignis",
+    "category": "Titán Mineral",
+    "element": "ignis",
+    "archetype": "golem",
+    "paletteColors": [11, 53, 25],
+    "description": "Coloso de roca con placas minerales y garras sobredimensionadas de impacto pesado.",
+    "baseStats": {
+      "hp": 66,
+      "mp": 13,
+      "physicalAttack": 20,
+      "physicalDefense": 20,
+      "mentalDefense": 11,
+      "agility": 7,
+      "actionPower": 14,
+      "elementalPower": 12
+    },
+    "defaultBehavior": {
+      "willToFight": 86,
+      "summonSpeed": 40,
+      "obedience": 74,
+      "aggressiveness": 64,
+      "defensiveness": 84
+    },
+    "startingSkills": ["sk_strike", "sk_iron_guard"],
+    "unlockableSkills": ["sk_ember_orb", "sk_nova_special"]
+  },
+  {
+    "id": "wispkin",
+    "name": "Wispkin",
+    "family": "aqua",
+    "category": "Espíritu Arcano",
+    "element": "aqua",
+    "archetype": "wisp",
+    "paletteColors": [31, 6, 5],
+    "description": "Duende mágico flotante con capucha rúnica, halo orbital y partículas arcanas.",
+    "baseStats": {
+      "hp": 39,
+      "mp": 26,
+      "physicalAttack": 9,
+      "physicalDefense": 9,
+      "mentalDefense": 20,
+      "agility": 17,
+      "actionPower": 16,
+      "elementalPower": 21
+    },
+    "defaultBehavior": {
+      "willToFight": 56,
+      "summonSpeed": 82,
+      "obedience": 86,
+      "aggressiveness": 46,
+      "defensiveness": 72
+    },
+    "startingSkills": ["sk_strike", "sk_frost_wave", "sk_mend_light"],
+    "unlockableSkills": ["sk_nova_special", "sk_iron_guard"]
+  },
+  {
+    "id": "thornbeast",
+    "name": "Thornbeast",
+    "family": "sylva",
+    "category": "Depredador Espinoso",
+    "element": "sylva",
+    "archetype": "horned",
+    "paletteColors": [42, 46, 28],
+    "description": "Bestia cuadrúpeda agresiva con espinas dorsales, garras cortantes y mandíbula prominente.",
+    "baseStats": {
+      "hp": 52,
+      "mp": 15,
+      "physicalAttack": 19,
+      "physicalDefense": 13,
+      "mentalDefense": 11,
+      "agility": 18,
+      "actionPower": 16,
+      "elementalPower": 13
+    },
+    "defaultBehavior": {
+      "willToFight": 84,
+      "summonSpeed": 74,
+      "obedience": 64,
+      "aggressiveness": 88,
+      "defensiveness": 30
+    },
+    "startingSkills": ["sk_strike", "sk_venom_thorn"],
+    "unlockableSkills": ["sk_pierce_shot", "sk_nova_special"]
+  },
+  {
+    "id": "pyrohorn",
+    "name": "Cuernoígnis",
+    "family": "ignis",
+    "category": "Bestia Ígnea",
+    "element": "ignis",
+    "archetype": "horned",
+    "paletteColors": [24, 25, 3],
+    "description": "Ariete cuadrúpedo con cuernos incandescentes. Embiste con ferocidad.",
+    "baseStats": {
+      "hp": 46,
+      "mp": 14,
+      "physicalAttack": 17,
+      "physicalDefense": 12,
+      "mentalDefense": 9,
+      "agility": 12,
+      "actionPower": 12,
+      "elementalPower": 13
+    },
+    "defaultBehavior": {
+      "willToFight": 72,
+      "summonSpeed": 62,
+      "obedience": 68,
+      "aggressiveness": 80,
+      "defensiveness": 35
+    },
+    "startingSkills": ["sk_strike", "sk_ember_orb"],
+    "unlockableSkills": ["sk_nova_special"]
+  },
+  {
+    "id": "cindefox",
+    "name": "Zorro Ascua",
+    "family": "ignis",
+    "category": "Espíritu de Brasa",
+    "element": "ignis",
+    "archetype": "fox",
+    "paletteColors": [23, 25, 19],
+    "description": "Zorro ágil de cola luminosa. Se materializa rápido y ataca a distancia.",
+    "baseStats": {
+      "hp": 38,
+      "mp": 18,
+      "physicalAttack": 12,
+      "physicalDefense": 8,
+      "mentalDefense": 13,
+      "agility": 18,
+      "actionPower": 14,
+      "elementalPower": 16
+    },
+    "defaultBehavior": {
+      "willToFight": 65,
+      "summonSpeed": 85,
+      "obedience": 62,
+      "aggressiveness": 74,
+      "defensiveness": 28
+    },
+    "startingSkills": ["sk_strike", "sk_ember_orb"],
+    "unlockableSkills": ["sk_pierce_shot", "sk_nova_special"]
+  },
+  {
+    "id": "magmagolem",
+    "name": "Gólem Magma",
+    "family": "ignis",
+    "category": "Coloso Magma",
+    "element": "ignis",
+    "archetype": "golem",
+    "paletteColors": [46, 24, 18],
+    "description": "Titán de basalto y lava. Lento al invocarse, pero casi impenetrable.",
+    "baseStats": {
+      "hp": 64,
+      "mp": 14,
+      "physicalAttack": 19,
+      "physicalDefense": 19,
+      "mentalDefense": 11,
+      "agility": 7,
+      "actionPower": 13,
+      "elementalPower": 15
+    },
+    "defaultBehavior": {
+      "willToFight": 78,
+      "summonSpeed": 38,
+      "obedience": 75,
+      "aggressiveness": 58,
+      "defensiveness": 82
+    },
+    "startingSkills": ["sk_strike", "sk_iron_guard"],
+    "unlockableSkills": ["sk_ember_orb", "sk_nova_special"]
+  },
+  {
+    "id": "breezefawn",
+    "name": "Cerva Brote",
+    "family": "sylva",
+    "category": "Ciervo del Claro",
+    "element": "sylva",
+    "archetype": "horned",
+    "paletteColors": [43, 44, 18],
+    "description": "Criatura leal del bosque con astas brotadas. Equilibra ataque y curación.",
+    "baseStats": {
+      "hp": 48,
+      "mp": 18,
+      "physicalAttack": 13,
+      "physicalDefense": 12,
+      "mentalDefense": 14,
+      "agility": 15,
+      "actionPower": 15,
+      "elementalPower": 13
+    },
+    "defaultBehavior": {
+      "willToFight": 76,
+      "summonSpeed": 70,
+      "obedience": 85,
+      "aggressiveness": 50,
+      "defensiveness": 64
+    },
+    "startingSkills": ["sk_strike", "sk_mend_light"],
+    "unlockableSkills": ["sk_venom_thorn", "sk_iron_guard"]
+  },
+  {
+    "id": "mossowl",
+    "name": "Búho Musgo",
+    "family": "sylva",
+    "category": "Ave del Bosque",
+    "element": "sylva",
+    "archetype": "avian",
+    "paletteColors": [39, 41, 19],
+    "description": "Rapaz silenciosa que domina ataques a distancia y apoyo táctico.",
+    "baseStats": {
+      "hp": 42,
+      "mp": 20,
+      "physicalAttack": 14,
+      "physicalDefense": 10,
+      "mentalDefense": 15,
+      "agility": 19,
+      "actionPower": 16,
+      "elementalPower": 14
+    },
+    "defaultBehavior": {
+      "willToFight": 70,
+      "summonSpeed": 88,
+      "obedience": 80,
+      "aggressiveness": 62,
+      "defensiveness": 48
+    },
+    "startingSkills": ["sk_strike", "sk_pierce_shot"],
+    "unlockableSkills": ["sk_mend_light", "sk_venom_thorn"]
+  },
+  {
+    "id": "thornback",
+    "name": "Lomo Espina",
+    "family": "sylva",
+    "category": "Bestia Acorazada",
+    "element": "sylva",
+    "archetype": "golem",
+    "paletteColors": [42, 43, 21],
+    "description": "Guardián espinoso de corteza dura. Protege posiciones estratégicas.",
+    "baseStats": {
+      "hp": 60,
+      "mp": 14,
+      "physicalAttack": 15,
+      "physicalDefense": 18,
+      "mentalDefense": 13,
+      "agility": 9,
+      "actionPower": 13,
+      "elementalPower": 11
+    },
+    "defaultBehavior": {
+      "willToFight": 80,
+      "summonSpeed": 46,
+      "obedience": 78,
+      "aggressiveness": 45,
+      "defensiveness": 86
+    },
+    "startingSkills": ["sk_strike", "sk_iron_guard"],
+    "unlockableSkills": ["sk_venom_thorn", "sk_mend_light"]
+  },
+  {
+    "id": "tidefrog",
+    "name": "Rana Marea",
+    "family": "aqua",
+    "category": "Anfibio de Río",
+    "element": "aqua",
+    "archetype": "amphibian",
+    "paletteColors": [37, 57, 59],
+    "description": "Anfibio versátil capaz de proyectar agua arcana y sanar aliados.",
+    "baseStats": {
+      "hp": 50,
+      "mp": 19,
+      "physicalAttack": 11,
+      "physicalDefense": 13,
+      "mentalDefense": 16,
+      "agility": 13,
+      "actionPower": 14,
+      "elementalPower": 16
+    },
+    "defaultBehavior": {
+      "willToFight": 68,
+      "summonSpeed": 66,
+      "obedience": 74,
+      "aggressiveness": 52,
+      "defensiveness": 62
+    },
+    "startingSkills": ["sk_strike", "sk_frost_wave"],
+    "unlockableSkills": ["sk_mend_light", "sk_iron_guard"]
+  },
+  {
+    "id": "coralwisp",
+    "name": "Sílfide Coral",
+    "family": "aqua",
+    "category": "Espíritu de Coral",
+    "element": "aqua",
+    "archetype": "wisp",
+    "paletteColors": [58, 28, 14],
+    "description": "Ente flotante de alta magia y mente serena. Excelente soporte.",
+    "baseStats": {
+      "hp": 40,
+      "mp": 24,
+      "physicalAttack": 9,
+      "physicalDefense": 9,
+      "mentalDefense": 19,
+      "agility": 16,
+      "actionPower": 16,
+      "elementalPower": 19
+    },
+    "defaultBehavior": {
+      "willToFight": 64,
+      "summonSpeed": 78,
+      "obedience": 84,
+      "aggressiveness": 42,
+      "defensiveness": 70
+    },
+    "startingSkills": ["sk_strike", "sk_frost_wave", "sk_mend_light"],
+    "unlockableSkills": ["sk_iron_guard", "sk_nova_special"]
+  },
+  {
+    "id": "abyssshell",
+    "name": "Coraza Abisal",
+    "family": "aqua",
+    "category": "Coraza Abisal",
+    "element": "aqua",
+    "archetype": "golem",
+    "paletteColors": [35, 36, 25],
+    "description": "Crustáceo blindado de aguas profundas. Resiste magia y acero por igual.",
+    "baseStats": {
+      "hp": 62,
+      "mp": 17,
+      "physicalAttack": 14,
+      "physicalDefense": 18,
+      "mentalDefense": 18,
+      "agility": 8,
+      "actionPower": 14,
+      "elementalPower": 15
+    },
+    "defaultBehavior": {
+      "willToFight": 82,
+      "summonSpeed": 42,
+      "obedience": 76,
+      "aggressiveness": 48,
+      "defensiveness": 88
+    },
+    "startingSkills": ["sk_strike", "sk_iron_guard"],
+    "unlockableSkills": ["sk_frost_wave", "sk_nova_special"]
+  },
+  {
+    "id": "auradrake",
+    "name": "Draco Áureo",
+    "family": "ignis",
+    "category": "Draco Áureo",
+    "element": "ignis",
+    "archetype": "avian",
+    "paletteColors": [3, 18, 25],
+    "description": "Variante mítica nacida de temperaturas óptimas o mutación excepcional.",
+    "baseStats": {
+      "hp": 62,
+      "mp": 24,
+      "physicalAttack": 18,
+      "physicalDefense": 15,
+      "mentalDefense": 16,
+      "agility": 17,
+      "actionPower": 18,
+      "elementalPower": 20
+    },
+    "defaultBehavior": {
+      "willToFight": 88,
+      "summonSpeed": 76,
+      "obedience": 72,
+      "aggressiveness": 78,
+      "defensiveness": 60
+    },
+    "startingSkills": ["sk_strike", "sk_ember_orb", "sk_nova_special"],
+    "unlockableSkills": ["sk_mend_light", "sk_iron_guard"]
+  }
+]

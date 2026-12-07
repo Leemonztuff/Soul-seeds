@@ -1,0 +1,19 @@
+Temporary overworld character sprites
+
+Source: LPC Revised character assets, https://github.com/ElizaWy/LPC
+License: OGA-BY 3.0, as specified by the source asset credits:
+https://opengameart.org/content/oga-by-30-faq
+
+Artists:
+- Stephen Challener (Redshrike)
+- Durrani
+- Eliza Wyatt (DeathsDarling)
+- BenCreating
+
+Included layers: masculine thin body (Bronze), masculine head (Bronze), short
+parted hair (Brown), long-sleeve shirt (Forest), pants (Denim), and leather
+boots. The game composites these layers and recolors the hair and shirt for
+original player and NPC variants.
+
+The source assets are temporary placeholders and can be replaced when original
+character sprites are provided.
