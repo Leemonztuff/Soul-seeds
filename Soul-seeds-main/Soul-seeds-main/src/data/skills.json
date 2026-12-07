@@ -10,7 +10,10 @@
     "power": 18,
     "sideEffect": "none",
     "animation": "lunge",
-    "description": "Embiste físicamente a un enemigo adyacente sin consumir PM."
+    "description": "Embiste físicamente a un enemigo adyacente sin consumir PM.",
+    "aoe": false,
+    "aoeRadius": 0,
+    "aoeShape": "cross"
   },
   {
     "id": "sk_pierce_shot",
@@ -23,7 +26,10 @@
     "power": 17,
     "sideEffect": "none",
     "animation": "projectile",
-    "description": "Proyectil físico a distancia que atraviesa obstáculos bajos."
+    "description": "Proyectil físico a distancia que atraviesa obstáculos bajos.",
+    "aoe": false,
+    "aoeRadius": 0,
+    "aoeShape": "cross"
   },
   {
     "id": "sk_ember_orb",
@@ -36,7 +42,10 @@
     "power": 24,
     "sideEffect": "burn",
     "animation": "spell_fire",
-    "description": "Conjura una esfera ígnea mágica. Puede causar quemadura."
+    "description": "Conjura una esfera ígnea mágica. Puede causar quemadura.",
+    "aoe": false,
+    "aoeRadius": 0,
+    "aoeShape": "cross"
   },
   {
     "id": "sk_frost_wave",
@@ -49,7 +58,10 @@
     "power": 22,
     "sideEffect": "stun",
     "animation": "spell_aqua",
-    "description": "Onda mágica fría que daña la mente y puede aturdir un turno."
+    "description": "Onda mágica fría que daña la mente y puede aturdir un turno.",
+    "aoe": false,
+    "aoeRadius": 0,
+    "aoeShape": "cross"
   },
   {
     "id": "sk_mend_light",
@@ -62,7 +74,10 @@
     "power": 26,
     "sideEffect": "regen",
     "animation": "heal",
-    "description": "Restaura PV de un aliado o del invocador mediante magia natural."
+    "description": "Restaura PV de un aliado o del invocador mediante magia natural.",
+    "aoe": false,
+    "aoeRadius": 0,
+    "aoeShape": "cross"
   },
   {
     "id": "sk_iron_guard",
@@ -75,7 +90,10 @@
     "power": 0,
     "sideEffect": "shield",
     "animation": "shield",
-    "description": "Otorga un escudo protector que reduce el daño entrante durante 2 turnos."
+    "description": "Otorga un escudo protector que reduce el daño entrante durante 2 turnos.",
+    "aoe": false,
+    "aoeRadius": 0,
+    "aoeShape": "cross"
   },
   {
     "id": "sk_venom_thorn",
@@ -88,7 +106,10 @@
     "power": 16,
     "sideEffect": "poison",
     "animation": "projectile",
-    "description": "Espina lanzada a media distancia que puede envenenar al objetivo."
+    "description": "Espina lanzada a media distancia que puede envenenar al objetivo.",
+    "aoe": false,
+    "aoeRadius": 0,
+    "aoeShape": "cross"
   },
   {
     "id": "sk_nova_special",
@@ -101,6 +122,9 @@
     "power": 34,
     "sideEffect": "burn",
     "animation": "nova",
-    "description": "Descarga mágica especial reservada para criaturas avanzadas o mutadas."
+    "description": "Descarga mágica especial que afecta a todos los enemigos en área.",
+    "aoe": true,
+    "aoeRadius": 1,
+    "aoeShape": "cross"
   }
 ]

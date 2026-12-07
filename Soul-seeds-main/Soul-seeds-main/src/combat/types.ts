@@ -16,6 +16,8 @@ export interface GridTile {
   elevation: number; // 0, 1, 2
   terrain: TileTerrain;
   walkable: boolean;
+  /** Cobertura: 0 = ninguna, 1 = parcial (-25% daño), 2 = total (-50% daño). */
+  cover: number;
 }
 
 export interface ActiveStatus {

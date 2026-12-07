@@ -4,7 +4,7 @@ import { computeSummonDelayTurns } from '../monsters/MonsterStats';
 import type { MonsterInstance } from '../monsters/types';
 import { getItemDef } from '../progression/InventorySystem';
 import { decideMonsterAction } from './CombatAI';
-import { createArenaGrid, getReachableTiles, getTileAt, isTileOccupied, manhattanDist } from './CombatGrid';
+import { createArenaGrid, getReachableTiles, getTileAt, isTileOccupied, manhattanDist, hasFlankingAdvantage, getTilesInArea } from './CombatGrid';
 import { calculateSkillEffect } from './DamageSystem';
 import { buildTurnOrder } from './TurnSystem';
 import type {
@@ -434,12 +434,16 @@ export function summonerAttack(state: TacticalCombatState, targetUnitId: string)
   const sk = getSkillDef('sk_strike')!;
   const aTile = getTileAt(state.tiles, state.gridWidth, state.gridHeight, active.gx, active.gz);
   const tTile = getTileAt(state.tiles, state.gridWidth, state.gridHeight, target.gx, target.gz);
+  const targetCover = tTile?.cover ?? 0;
+  const flanking = hasFlankingAdvantage(state.units, active, target);
   const { outcome, nextRngState } = calculateSkillEffect(
     active,
     target,
     sk,
     aTile?.elevation ?? 0,
     tTile?.elevation ?? 0,
+    targetCover,
+    flanking,
     state.rngState,
   );
 
@@ -712,19 +716,91 @@ export function executeActiveMonsterAITurn(
   }
 
   const mover = units[activeIdx];
-  if (decision.skillId && decision.targetUnitId) {
+
+  // AoE skill: damage all units in the area around decision.aoeCenter
+  if (decision.skillId && decision.aoeCenter) {
+    const skill = getSkillDef(decision.skillId);
+    if (skill && skill.aoe) {
+      const areaTiles = getTilesInArea(
+        cur.gridWidth,
+        cur.gridHeight,
+        decision.aoeCenter.gx,
+        decision.aoeCenter.gz,
+        skill.aoeRadius,
+        skill.aoeShape,
+        false,
+      );
+      const targetsInArea = units.filter(
+        (u) => u.alive && u.team !== active.team && areaTiles.some((t) => u.gx === t.gx && u.gz === t.gz),
+      );
+
+      if (targetsInArea.length > 0) {
+        units[activeIdx] = { ...units[activeIdx], mp: Math.max(0, mover.mp - skill.cost), hasActed: true };
+        const aoeLogs: string[] = [];
+        for (const target of targetsInArea) {
+          const targetIdx = units.findIndex((u) => u.unitId === target.unitId);
+          if (targetIdx < 0) continue;
+          const tTile = getTileAt(cur.tiles, cur.gridWidth, cur.gridHeight, target.gx, target.gz);
+          const targetCover = tTile?.cover ?? 0;
+          const flanking = hasFlankingAdvantage(cur.units, mover, target);
+          const aTile = getTileAt(cur.tiles, cur.gridWidth, cur.gridHeight, mover.gx, mover.gz);
+          const { outcome, nextRngState: rng2 } = calculateSkillEffect(
+            mover,
+            target,
+            skill,
+            aTile?.elevation ?? 0,
+            tTile?.elevation ?? 0,
+            targetCover,
+            flanking,
+            cur.rngState,
+          );
+          cur.rngState = rng2;
+
+          const nextHp = Math.max(0, target.hp - outcome.amount);
+          const statuses =
+            outcome.appliedStatus && nextHp > 0
+              ? [...target.statuses.filter((s) => s.kind !== outcome.appliedStatus), { kind: outcome.appliedStatus, turnsRemaining: 2 }]
+              : target.statuses;
+          units[targetIdx] = { ...target, hp: nextHp, alive: nextHp > 0, statuses };
+
+          let msg = `${mover.name} usa ${skill.name} contra ${target.name} (-${outcome.amount} PV)`;
+          if (outcome.isCrit) msg += ' ¡Crítico!';
+          if (outcome.elementMult > 1.1) msg += ' ¡Supereficaz!';
+          if (outcome.appliedStatus) msg += ` [${outcome.appliedStatus}]`;
+          aoeLogs.push(msg);
+
+          if (nextHp === 0) {
+            aoeLogs.push(`¡${target.name} ha caído en combate!`);
+            if (target.team === 'player' && target.sourceMonsterId) {
+              cur.deadPlayerMonsterIds = [...cur.deadPlayerMonsterIds, target.sourceMonsterId];
+            }
+          }
+        }
+        logs.push(...aoeLogs);
+        emittedEvent = makeCombatEvent(cur, {
+          kind: 'special',
+          actorUnitId: mover.unitId,
+          element: skill.element,
+        });
+      }
+    }
+  } else if (decision.skillId && decision.targetUnitId) {
     const skill = getSkillDef(decision.skillId);
     const targetIdx = units.findIndex((u) => u.unitId === decision.targetUnitId && u.alive);
     if (skill && targetIdx >= 0) {
       const target = units[targetIdx];
       const aTile = getTileAt(cur.tiles, cur.gridWidth, cur.gridHeight, mover.gx, mover.gz);
       const tTile = getTileAt(cur.tiles, cur.gridWidth, cur.gridHeight, target.gx, target.gz);
+      const targetCover = tTile?.cover ?? 0;
+      const flanking = hasFlankingAdvantage(cur.units, mover, target);
       const { outcome, nextRngState: rng2 } = calculateSkillEffect(
         mover,
         target,
         skill,
         aTile?.elevation ?? 0,
         tTile?.elevation ?? 0,
+        targetCover,
+        flanking,
         cur.rngState,
       );
       cur.rngState = rng2;
